@@ -1,4 +1,4 @@
-#include "Boss.h"
+﻿#include "Boss.h"
 #include "Player.h"
 
 Boss::Boss() = default;
@@ -6,8 +6,14 @@ Boss::Boss() = default;
 Boss::~Boss() = default;
 
 void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player) {
+	Initialize(model, tailModel, camera, player, SpawnSettings{});
+}
+
+void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player, const SpawnSettings& settings) {
 	behavior_ = Behavior::kTrackingWalk;
 	behaviorRequest_ = Behavior::kUnknown;
+	movementMode_ = settings.movementMode;
+	trackingWalkT = 0.0f;
 
 	hp_ = kMaxHp;
 	velocity_ = {};
@@ -23,7 +29,8 @@ void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Play
 	model_ = model;
 	worldTransform_.Initialize();
 	worldTransform_.scale_ = {0.5f, 0.5f, 0.5f};
-	worldTransform_.translation_ = {0.0f, 0.5f, 0.0f};
+	worldTransform_.translation_ = settings.position;
+	worldTransform_.rotation_ = {0.0f, settings.yaw, 0.0f};
 	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_,
 	                                             worldTransform_.translation_);
 	worldTransform_.TransferMatrix();
@@ -34,26 +41,41 @@ void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Play
 	player_ = player;
 
 	// 足跡
-	footprints_.clear();
-	for (int i = 0; i < kMaxFootprint; i++) {
-		Footprint footprint;
-
-		footprint.pos = worldTransform_.translation_;
-		footprint.rot = worldTransform_.rotation_;
-
-		footprints_.push_back(footprint);
-	}
+	InitializeFootprints(settings.bodyPath);
 
 	// 尻尾
 	tailModel_ = tailModel;
 
 	bossTails_.clear();
-	for (int i = 0; i < kDefaultMaxTail; ++i) {
+	for (int i = 0; i < std::clamp(settings.tailCount, 0, kMaxTail); ++i) {
 		AddTail();
 	}
 
 	mouth.Initialize(tailModel_, camera_, GetMouthPos());
 	mouth.SetColor(Vector4{1.0f, 0.0f, 0.0f, 1.0f});
+}
+
+void Boss::InitializeFootprints(const std::vector<Vector3>& bodyPath) {
+	footprints_.clear();
+	Vector3 position = worldTransform_.translation_;
+	std::size_t waypoint = 0;
+	for (int index = 0; index < kMaxFootprint; ++index) {
+		float remainingDistance = index > 0 ? kMaxWalkSpeed : 0.0f;
+		while (remainingDistance > 0.0f && waypoint < bodyPath.size()) {
+			const Vector3 offset = bodyPath[waypoint] - position;
+			const float distance = Length(offset);
+			if (distance <= remainingDistance) {
+				position = bodyPath[waypoint++];
+				remainingDistance -= distance;
+			}
+			else {
+				position += offset * (remainingDistance / distance);
+				remainingDistance = 0.0f;
+			}
+		}
+		// 空の経路、または経路の終端では、その位置を残りの足跡にも使う。
+		footprints_.push_back({position, worldTransform_.rotation_});
+	}
 }
 
 void Boss::Update(float deltaTime) {
@@ -67,9 +89,14 @@ void Boss::Update(float deltaTime) {
 	damageFlashRemaining_ = (std::max)(0.0f, damageFlashRemaining_ - deltaTime);
 	pulseRemaining_ = (std::max)(0.0f, pulseRemaining_ - deltaTime);
 
-	//動き
-	BehaviorRequest();
-	BehaviorUpdate();
+	// 追従専用では攻撃の状態遷移・抽選を一切通さない。
+	if (movementMode_ == MovementMode::kFollowOnly) {
+		UpdateFollowing();
+	}
+	else {
+		BehaviorRequest();
+		BehaviorUpdate();
+	}
 	velocity_ = (worldTransform_.translation_ - previousPosition) / deltaTime;
 
 	//口
@@ -205,7 +232,13 @@ void Boss::TrackingWalkInitialize() {
 
 void Boss::TrackingWalkUpdate() {
 	trackingWalkT += 1.0f / 60.0f;
+	UpdateFollowing();
+	if (trackingWalkT >= kMaxTrackingWalkTime) {
+		behaviorRequest_ = BehaviorLottery();
+	}
+}
 
+void Boss::UpdateFollowing() {
 	//顔の向きを徐々にプレイヤーに向ける
 	FaceTowardPlayer();
 
@@ -215,9 +248,6 @@ void Boss::TrackingWalkUpdate() {
 
 	//尻尾
 	TailsTrackingUpdate();
-	if (trackingWalkT >= kMaxTrackingWalkTime) {
-		behaviorRequest_ = BehaviorLottery();
-	}
 }
 
 void Boss::RushInitialize() {
