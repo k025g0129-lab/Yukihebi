@@ -1,4 +1,4 @@
-﻿#include "TutorialScene.h"
+#include "TutorialScene.h"
 
 #include "CameraController.h"
 #include "Boss.h"
@@ -94,7 +94,7 @@ void TutorialScene::GenerateFloor() {
 void TutorialScene::InitializeGuide() {
 	// 操作名・数字・体力は、用意されている文字画像をそのまま使う。
 	const std::array<const char*, 4> controlPaths{{
-		"Image/Space.png", "Image/ositamama.png", "Image/idou.png", "Image/Eキー.png"
+		"Image/Space.png", "Image/ositamama.png", "Image/idou.png", "Image/Ekey.png"
 	}};
 	for (std::size_t index = 0; index < controlPaths.size(); ++index) {
 		controlLabels_[index].reset(Sprite::Create(TextureManager::Load(controlPaths[index]), {}));

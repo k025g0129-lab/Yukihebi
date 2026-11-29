@@ -1,8 +1,9 @@
-#pragma once
+﻿#pragma once
 #pragma once
 
 #include "HttpTask.h"
 
+#include <cstdint>
 #include <deque>
 #include <string>
 #include <vector>
@@ -30,17 +31,16 @@ public:
 	// shotsが何位か。1位から数え、見つからなければ0。
 	int FindRank(int shots) const;
 
-	// 棒グラフ用に、記録を等しい幅の区間に分けた人数。
-	// 極端に遅い記録で他の棒が詰まらないよう、区間は最速から上位90%の記録までで決め、
-	// それより遅い記録は最後の区間にまとめる。
+	// 棒グラフ用に、全記録の最小値から最大値までを等しい幅で区切った記録数。
 	struct Histogram {
-		std::vector<int> counts; // 区間ごとの人数。記録が無ければ空
+		std::vector<int> counts; // 同じタイムも別々の記録として数える。記録が無ければ空
 		int minValue = 0; // 最初の区間の下端
-		int bucketWidth = 1; // 区間の幅
+		int maxValue = 0; // 最後の区間の上端（最遅記録も含む）
+		double bucketWidth = 1.0; // 1ms未満の幅でも全範囲を等分できるよう、小数で保持する
 		// valueが入る区間の添字。範囲外は最初か最後の区間に寄せる。
 		int IndexOf(int value) const;
-		// 最後の区間の下端。ここから上はまとめた区間になる。
-		int LastBucketStart() const { return minValue + bucketWidth * (static_cast<int>(counts.size()) - 1); }
+		// 最後の区間に含まれる最初の整数値。表示や集計で必要な場合に使う。
+		int LastBucketStart() const;
 	};
 	Histogram GetHistogram(int bucketCount) const;
 	// 上位何％か。(自分より少ない記録の数 + 1) / 全体 × 100。1位で10人中なら10%。
