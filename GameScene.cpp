@@ -1,7 +1,8 @@
-#include "GameScene.h"
+﻿#include "GameScene.h"
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <string>
 #include <vector>
 #include "Boss.h"
@@ -234,6 +235,7 @@ GameScene::GameScene() {
 }
 
 GameScene::~GameScene() {
+	StopSounds();
 	delete player_;
 	delete playerModel_;
 	delete bossModel_;
@@ -297,6 +299,82 @@ void GameScene::Initialize() {
 
 	cameraController_->Reset();
 	UpdateLighting();
+	InitializeSounds();
+}
+
+void GameScene::InitializeSounds() {
+	StopSounds();
+	sounds_ = {};
+	// ここにWAVのパスを記入すると、対応する場面で再生する。空欄なら無音。
+	// Resources内を基準にする。例: "Audio/bgm.wav" または "Resources/Audio/bgm.wav"。
+	// 3番目は音量、4番目はループ。素材の割り当ては、この一覧だけで変更できる。
+	LoadSceneSound(SoundId::kBgm,           "", 0.5f, true); // 本編BGM
+	LoadSceneSound(SoundId::kSnowCreate,    "", 1.0f);       // 雪玉を作る
+	LoadSceneSound(SoundId::kSnowKick,      "", 1.0f);       // 雪玉を蹴る
+	LoadSceneSound(SoundId::kSnowMaxSize,   "", 1.0f);       // 雪玉が最大サイズになる
+	LoadSceneSound(SoundId::kSnowPlayerHit, "", 1.0f);       // プレイヤーと雪玉が衝突
+	LoadSceneSound(SoundId::kSnowHit,       "", 1.0f);       // 雪玉同士が衝突
+	LoadSceneSound(SoundId::kSnowWallHit,   "", 1.0f);       // 雪玉が壁に衝突
+	LoadSceneSound(SoundId::kSnowBreak,     "", 1.0f);       // ボスに当たって雪玉が砕ける
+	LoadSceneSound(SoundId::kBossEat,       "", 1.0f);       // ボスが雪玉を食べる
+	LoadSceneSound(SoundId::kPlayerDamage,  "", 1.0f);       // プレイヤーのHPが減る
+	LoadSceneSound(SoundId::kBossDamage,    "", 1.0f);       // ボスのHPが減る（頭と胴体の自己衝突）
+	LoadSceneSound(SoundId::kBossDefeat,    "", 1.0f);       // ボス撃破
+	LoadSceneSound(SoundId::kPlayerDefeat,  "", 1.0f);       // プレイヤー死亡
+	PlaySceneSound(SoundId::kBgm);
+}
+
+void GameScene::LoadSceneSound(SoundId id, const std::string& path, float volume, bool loop) {
+	SceneSound& sound = sounds_[static_cast<std::size_t>(id)];
+	sound.volume = (std::max)(0.0f, volume);
+	sound.loop = loop;
+	if (path.empty()) {
+		return;
+	}
+	std::string relativePath = path;
+	std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
+	if (relativePath.starts_with("Resources/")) {
+		relativePath.erase(0, std::string("Resources/").size());
+	}
+	// 日本語のファイル名もUTF-8として扱い、存在しないファイルをエンジンへ渡さない。
+	const std::filesystem::path filePath(std::u8string(relativePath.begin(), relativePath.end()));
+	std::error_code error;
+	if (filePath.is_absolute() || !std::filesystem::is_regular_file(std::filesystem::path("Resources") / filePath, error)) {
+		const std::wstring message = L"[GameScene] 音声ファイルが見つかりません: " + filePath.wstring() + L"\n";
+		OutputDebugStringW(message.c_str());
+		return;
+	}
+	sound.dataHandle = Audio::GetInstance()->LoadWave(relativePath);
+}
+
+void GameScene::PlaySceneSound(SoundId id) {
+	SceneSound& sound = sounds_[static_cast<std::size_t>(id)];
+	if (!sound.dataHandle || sound.volume <= 0.0f) {
+		return;
+	}
+	Audio* audio = Audio::GetInstance();
+	// 同じ音の重複再生を抑え、雪玉の連続衝突で音が積み上がらないようにする。
+	if (sound.voiceHandle && audio->IsPlaying(*sound.voiceHandle)) {
+		return;
+	}
+	sound.voiceHandle = audio->PlayWave(*sound.dataHandle, sound.loop, sound.volume);
+}
+
+void GameScene::StopSceneSound(SoundId id) {
+	SceneSound& sound = sounds_[static_cast<std::size_t>(id)];
+	if (sound.voiceHandle) {
+		Audio* audio = Audio::GetInstance();
+		if (audio->IsPlaying(*sound.voiceHandle)) {
+			audio->StopWave(*sound.voiceHandle);
+		}
+		sound.voiceHandle.reset();
+	}
+}
+
+void GameScene::StopSounds() {
+	for (std::size_t index = 0; index < sounds_.size(); ++index) {
+		StopSceneSound(static_cast<SoundId>(index));
+	}
 }
 
 void GameScene::Update() {
@@ -415,6 +493,8 @@ void GameScene::StartBossDefeat() {
 	}
 	ending_ = Ending::kBossDefeated;
 	endingTimer_ = 0.0f;
+	StopSceneSound(SoundId::kBgm);
+	PlaySceneSound(SoundId::kBossDefeat);
 	// 頭は今すぐ大きく爆ぜる。尻尾はヒットストップ明けに頭側から順に爆ぜる。
 	const Vector3 headPosition = boss_->GetWorldTransform().translation_;
 	defeatChain_.clear();
@@ -437,6 +517,8 @@ void GameScene::StartPlayerDefeat() {
 	}
 	ending_ = Ending::kPlayerDefeated;
 	endingTimer_ = 0.0f;
+	StopSceneSound(SoundId::kBgm);
+	PlaySceneSound(SoundId::kPlayerDefeat);
 	// Playerの本体は Player::Draw で消え、代わりにその場で爆散する。
 	const Vector3 playerPosition = player_->GetWorldTransform().translation_;
 	SpawnExplosion(*effects_, playerPosition, {1.0f, 0.4f, 0.25f, 1.0f}, 2.0f);
@@ -519,6 +601,7 @@ void GameScene::ProcessBossDamage(const Vector3& hitPosition) {
 	}
 	previousBossHp_ = boss_->GetHp();
 	// 当たった位置の閃光、全方向への火花、地面に広がる衝撃波。
+	PlaySceneSound(SoundId::kBossDamage);
 	SpawnFlash(*effects_, hitPosition, {1.0f, 1.0f, 1.0f, 1.0f}, 0.2f, 0.1f);
 	SpawnBurst(*effects_, {
 		           .position = hitPosition, .color = {1.0f, 0.45f, 0.25f, 1.0f}, .count = 40,
@@ -596,11 +679,13 @@ void GameScene::RequestSnowEffectFeedback(const Snow::EffectEvent& event) {
 	bool scaleBySpeed = false;
 	switch (event.type) {
 	case Snow::EffectType::kPlayerHit:
+		PlaySceneSound(SoundId::kSnowPlayerHit);
 		//stopSeconds = snowEffectFeedbackSettings_.playerHitStopSeconds;
 		//shakeAmplitude = snowEffectFeedbackSettings_.playerShakeAmplitude;
 		scaleBySpeed = true;
 		break;
 	case Snow::EffectType::kSnowHit:
+		PlaySceneSound(SoundId::kSnowHit);
 		if (snowHitStopCooldown_ <= 0.0f) {
 			stopSeconds = snowEffectFeedbackSettings_.snowHitStopSeconds;
 			snowHitStopCooldown_ = kSnowHitStopCooldown;
@@ -609,10 +694,12 @@ void GameScene::RequestSnowEffectFeedback(const Snow::EffectEvent& event) {
 		scaleBySpeed = true;
 		break;
 	case Snow::EffectType::kMaxSize:
+		PlaySceneSound(SoundId::kSnowMaxSize);
 		stopSeconds = snowEffectFeedbackSettings_.maxSizeHitStopSeconds;
 		shakeAmplitude = snowEffectFeedbackSettings_.maxSizeShakeAmplitude;
 		break;
 	case Snow::EffectType::kWallHit:
+		PlaySceneSound(SoundId::kSnowWallHit);
 		// 揺れは速度から CameraController が決める。壁へ向かってカメラも少し押し込む。
 		stopSeconds = snowEffectFeedbackSettings_.wallHitStopSeconds;
 		scaleBySpeed = true;
@@ -624,10 +711,12 @@ void GameScene::RequestSnowEffectFeedback(const Snow::EffectEvent& event) {
 			0.75f);
 		break;
 	case Snow::EffectType::kKick:
+		PlaySceneSound(SoundId::kSnowKick);
 		stopSeconds = snowEffectFeedbackSettings_.kickHitStopSeconds;
 		shakeAmplitude = snowEffectFeedbackSettings_.kickShakeAmplitude;
 		break;
 	case Snow::EffectType::kCreate:
+		PlaySceneSound(SoundId::kSnowCreate);
 		break;
 	}
 	if (scaleBySpeed) {
@@ -696,6 +785,7 @@ void GameScene::CheckAllCollisions() {
 		}
 	}
 	if (player_->ApplyDamage(contactDamage)) {
+		PlaySceneSound(SoundId::kPlayerDamage);
 		Vector3 knockback = playerPosition - contactPosition;
 		knockback.y = 0.0f;
 		if (LengthSquared(knockback) <= 0.000001f) {
@@ -736,6 +826,7 @@ void GameScene::CheckAllCollisions() {
 		const bool atMouth = IsCollisionBallToBall(snowPosition, snowRadius,
 		                                           mouthPosition, boss_->GetMouthRadius()) != 0;
 		if (atMouth && it->IsSizeMax() && boss_->TryEatSnow()) {
+			PlaySceneSound(SoundId::kBossEat);
 			// 雪玉が口へ吸い込まれ、口で光り、増えた尻尾の位置で粒が弾ける。
 			SpawnImplode(*effects_, mouthPosition, {0.75f, 0.93f, 1.0f, 1.0f}, 28, snowRadius * 2.5f, 0.25f);
 			SpawnFlash(*effects_, mouthPosition, {1.0f, 0.9f, 0.5f, 1.0f}, 0.15f, 0.1f);
@@ -773,6 +864,7 @@ void GameScene::CheckAllCollisions() {
 		}
 		const Vector3 normal = Normalize(snowPosition - bodyPosition);
 		const Vector3 snowContactPosition = snowPosition - normal * snowRadius;
+		PlaySceneSound(SoundId::kSnowBreak);
 		// 大きい雪玉ほど、粒の数・大きさ・速さを増やして盛大に砕く。
 		const float sizeRatio = std::clamp(snowRadius / (std::max)(it->GetMaxRadius(), 0.001f), 0.0f, 1.0f);
 		SpawnFlash(*effects_, snowContactPosition, {1.0f, 1.0f, 1.0f, 1.0f}, 0.06f + 0.12f * sizeRatio, 0.08f);
@@ -812,6 +904,7 @@ void GameScene::CheckAllCollisions() {
 		}
 
 		if (isTouch) {
+			PlaySceneSound(SoundId::kBossEat);
 			it = player_->RemoveSnow(it);
 		}
 		else {

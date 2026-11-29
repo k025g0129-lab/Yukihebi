@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <array>
 #include <memory>
 #include <numbers>
@@ -35,12 +35,12 @@ private:
 	int clearMilliseconds_ = 0;
 
 	// 棒グラフ。棒1本ごとにSpriteを持つ（Spriteは位置・大きさ・色を1組しか持てない）。
-	static constexpr int kBarCount = 10;
+	static constexpr int kBarCount = 100;
 	static constexpr float kGraphLeft = 640.0f;
 	static constexpr float kGraphBottom = 640.0f;
-	static constexpr float kGraphWidth = 560.0f;
+	static constexpr float kGraphWidth = 600.0f;
 	static constexpr float kGraphHeight = 240.0f;
-	static constexpr float kBarGap = 6.0f;
+	static constexpr float kBarGap = 1.0f;
 	std::array<std::unique_ptr<KamataEngine::Sprite>, kBarCount> bars_{};
 	Ranking::Histogram histogram_{};
 	int ownBarIndex_ = 0;

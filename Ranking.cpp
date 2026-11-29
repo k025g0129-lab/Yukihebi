@@ -1,4 +1,4 @@
-#include "Ranking.h"
+﻿#include "Ranking.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -143,8 +143,25 @@ int Ranking::Histogram::IndexOf(int value) const {
 	if (counts.empty()) {
 		return 0;
 	}
-	const int index = (value - minValue) / (std::max)(bucketWidth, 1);
-	return std::clamp(index, 0, static_cast<int>(counts.size()) - 1);
+	const int64_t range = static_cast<int64_t>(maxValue) - minValue;
+	if (range <= 0) {
+		return 0; // 全記録が同じなら、最初の区間にまとめる。
+	}
+	// 幅を整数に丸めず、全範囲に対する割合で区間を求める。
+	// 最小値は先頭、最大値は末尾へ入れる。積は64bitにして桁あふれを防ぐ。
+	const int64_t offset = std::clamp(static_cast<int64_t>(value) - minValue, int64_t{0}, range);
+	const int64_t count = static_cast<int64_t>(counts.size());
+	return static_cast<int>((std::min)(offset * count / range, count - 1));
+}
+
+int Ranking::Histogram::LastBucketStart() const {
+	if (counts.empty() || maxValue <= minValue) {
+		return minValue;
+	}
+	const int64_t count = static_cast<int64_t>(counts.size());
+	const int64_t range = static_cast<int64_t>(maxValue) - minValue;
+	// 区間境界を切り上げて、その区間に実際に入る最初の整数値を返す。
+	return static_cast<int>(minValue + (range * (count - 1) + count - 1) / count);
 }
 
 Ranking::Histogram Ranking::GetHistogram(int bucketCount) const {
@@ -152,13 +169,11 @@ Ranking::Histogram Ranking::GetHistogram(int bucketCount) const {
 	if (values_.empty() || bucketCount <= 0) {
 		return histogram;
 	}
-	// values_は少ない順。上位90%に当たる記録までを等分し、それより遅い記録は最後の区間へ入れる。
-	const std::size_t cutoffIndex = (values_.size() * 9 + 9) / 10 - 1; // ceil(0.9 * N) - 1
-	const int minValue = values_.front();
-	const int cutoffValue = values_[cutoffIndex];
-	histogram.minValue = minValue;
-	// 全員同じ値でも幅0にならないよう、最低1にする。
-	histogram.bucketWidth = (std::max)(1, (cutoffValue - minValue + bucketCount) / bucketCount);
+	// values_は少ない順。最速から最遅まで、全記録の範囲を等分する。
+	histogram.minValue = values_.front();
+	histogram.maxValue = values_.back();
+	const int64_t range = static_cast<int64_t>(histogram.maxValue) - histogram.minValue;
+	histogram.bucketWidth = range > 0 ? static_cast<double>(range) / bucketCount : 1.0;
 	histogram.counts.assign(static_cast<std::size_t>(bucketCount), 0);
 	for (const int value : values_) {
 		++histogram.counts[static_cast<std::size_t>(histogram.IndexOf(value))];

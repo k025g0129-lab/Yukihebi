@@ -1,7 +1,10 @@
-#pragma once
+﻿#pragma once
 #include <KamataEngine.h>
+#include <array>
 #include <chrono>
 #include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 #include "MapChipField.h"
 
@@ -85,6 +88,25 @@ public:
 	}
 
 private:
+	// パスと音量の設定は GameScene.cpp の InitializeSounds にまとめる。
+	enum class SoundId {
+		kBgm, kSnowCreate, kSnowKick, kSnowMaxSize, kSnowPlayerHit, kSnowHit, kSnowWallHit,
+		kSnowBreak, kBossEat, kPlayerDamage, kBossDamage, kBossDefeat, kPlayerDefeat, kCount
+	};
+	struct SceneSound {
+		float volume = 1.0f;
+		bool loop = false;
+		// ハンドルの0も有効なので、未設定はoptionalで区別する。
+		std::optional<uint32_t> dataHandle;
+		std::optional<uint32_t> voiceHandle;
+	};
+	void InitializeSounds();
+	void LoadSceneSound(SoundId id, const std::string& path, float volume = 1.0f, bool loop = false);
+	void PlaySceneSound(SoundId id);
+	void StopSceneSound(SoundId id);
+	void StopSounds();
+	std::array<SceneSound, static_cast<std::size_t>(SoundId::kCount)> sounds_{};
+
 	const Input* input = Input::GetInstance();
 	void GenerateBlocks();
 	void RequestHitStop(float durationSeconds);

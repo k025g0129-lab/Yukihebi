@@ -1,4 +1,4 @@
-#include "ClearScene.h"
+﻿#include "ClearScene.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -106,12 +106,16 @@ void ClearScene::Draw() {
 		// 自分の棒の上に印を付ける。
 		const float step = kGraphWidth / static_cast<float>(kBarCount);
 		const float ownHeight = bars_[static_cast<std::size_t>(ownBarIndex_)]->GetSize().y;
-		debugText->Print("YOU", kGraphLeft + step * static_cast<float>(ownBarIndex_),
+		const float ownCenterX = kGraphLeft + step * static_cast<float>(ownBarIndex_) + (step - kBarGap) * 0.5f;
+		const float ownLabelWidth = static_cast<float>(DebugText::kFontWidth) * 3.0f;
+		const float ownLabelX = std::clamp(ownCenterX - ownLabelWidth * 0.5f,
+		    kGraphLeft, kGraphLeft + kGraphWidth - ownLabelWidth);
+		debugText->Print("YOU", ownLabelX,
 		                 kGraphBottom - ownHeight - 24.0f);
 
-		// 横軸の両端の値。最後の棒はそれより遅い記録もまとめているので "+" を付ける。
+		// 横軸の両端に、全記録の最速と最遅を表示する。
 		debugText->Print("FAST " + FormatMilliseconds(histogram_.minValue), kGraphLeft, kGraphBottom + 8.0f);
-		const std::string slowLabel = FormatMilliseconds(histogram_.LastBucketStart()) + "+ SLOW";
+		const std::string slowLabel = FormatMilliseconds(histogram_.maxValue) + " SLOW";
 		// グラフの右端に揃える。1文字の幅は DebugText::kFontWidth（拡大率1のとき）。
 		const float slowLabelWidth = static_cast<float>(DebugText::kFontWidth) * static_cast<float>(slowLabel.size());
 		debugText->Print(slowLabel, kGraphLeft + kGraphWidth - slowLabelWidth,
