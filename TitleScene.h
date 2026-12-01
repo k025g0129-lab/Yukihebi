@@ -36,6 +36,7 @@ private:
 	MapChipField mapChipField_;
 	std::unique_ptr<Model> bossModel_;
 	std::unique_ptr<Model> bossTailModel_;
+	std::unique_ptr<Model> iciclesModel_;
 	std::unique_ptr<LightGroup> lightGroup_;
 	std::unique_ptr<Model> floorModel_;
 

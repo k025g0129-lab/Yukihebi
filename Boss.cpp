@@ -725,7 +725,7 @@ void Boss::SpawnIcicles() {
 	
 	}
 
-	Vector3 playerPos = player_->GetVector3();
+	playerPos = player_->GetVector3();
 
 	for (int i = 0; i < kIciclesCount; i++) {
 		Vector3 pos = playerPos;
