@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <KamataEngine.h>
 #include <algorithm>
 #include <cstddef>
@@ -57,7 +57,7 @@ public:
 	struct SpawnSettings {
 		Vector3 position = {0.0f, 0.5f, 0.0f};
 		float yaw = 0.0f;
-		int tailCount = 5;
+		int tailCount = 15;
 		// 頭から過去へたどる折れ線。足跡の間隔は通常歩行と同じにする。
 		std::vector<Vector3> bodyPath;
 		MovementMode movementMode = MovementMode::kCombat;
@@ -66,8 +66,8 @@ public:
 	Boss();
 	~Boss();
 
-	void Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player);
-	void Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player, const SpawnSettings& settings);
+	void Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player);
+	void Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player, const SpawnSettings& settings);
 	void Update(float deltaTime);
 	void Draw();
 
@@ -146,7 +146,8 @@ public:
 	void DrainRemovedTailPositions(std::vector<Vector3>& positions);
 
 private:
-	void InitializeFootprints(const std::vector<Vector3>& bodyPath);
+	//void InitializeFootprints(const std::vector<Vector3>& bodyPath);
+	void InitializeTails(const SpawnSettings& settings);
 	void UpdateFollowing();
 	void CheckSelfCollision();
 	// フラッシュと膨らみを色と行列へ反映する。

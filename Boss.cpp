@@ -1,16 +1,15 @@
-﻿#include "Boss.h"
+#include "Boss.h"
 #include "Player.h"
 
 Boss::Boss() = default;
 
 Boss::~Boss() = default;
 
-void Boss::Initialize(Model* model, Model* tailModel,  Model* IciclesModel ,const Camera* camera, Player* player) {
-void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player) {
-	Initialize(model, tailModel, camera, player, SpawnSettings{});
+void Boss::Initialize(Model * model, Model * tailModel, Model * IciclesModel, const Camera* camera, Player* player) {
+	Initialize(model, tailModel, IciclesModel, camera, player, SpawnSettings{});
 }
 
-void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player, const SpawnSettings& settings) {
+void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player, const SpawnSettings& settings) {
 	behavior_ = Behavior::kTrackingWalk;
 	behaviorRequest_ = Behavior::kUnknown;
 	movementMode_ = settings.movementMode;
@@ -45,11 +44,13 @@ void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Play
 	// 尻尾
 	tailModel_ = tailModel;
 
-	bossTails_.clear();
-	tailsGroundPos_.clear();
-	for (int i = 0; i < kDefaultMaxTail; ++i) {
-		AddTail();
-	}
+	InitializeTails(settings);
+
+	//bossTails_.clear();
+	//tailsGroundPos_.clear();
+	//for (int i = 0; i < kDefaultMaxTail; ++i) {
+	//	AddTail();
+	//}
 
 	mouth.Initialize(tailModel_, camera_, GetMouthPos());
 	mouth.SetColor(Vector4{1.0f, 0.0f, 0.0f, 1.0f});
@@ -63,26 +64,94 @@ void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Play
 	chargTimeRate_ = 1.0f;
 }
 
-void Boss::InitializeFootprints(const std::vector<Vector3>& bodyPath) {
-	footprints_.clear();
-	Vector3 position = worldTransform_.translation_;
+//void Boss::InitializeFootprints(const std::vector<Vector3>& bodyPath) {
+//	footprints_.clear();
+//	Vector3 position = worldTransform_.translation_;
+//	std::size_t waypoint = 0;
+//	for (int index = 0; index < kMaxFootprint; ++index) {
+//		float remainingDistance = index > 0 ? kMaxWalkSpeed : 0.0f;
+//		while (remainingDistance > 0.0f && waypoint < bodyPath.size()) {
+//			const Vector3 offset = bodyPath[waypoint] - position;
+//			const float distance = Length(offset);
+//			if (distance <= remainingDistance) {
+//				position = bodyPath[waypoint++];
+//				remainingDistance -= distance;
+//			}
+//			else {
+//				position += offset * (remainingDistance / distance);
+//				remainingDistance = 0.0f;
+//			}
+//		}
+//		// 空の経路、または経路の終端では、その位置を残りの足跡にも使う。
+//		footprints_.push_back({position, worldTransform_.rotation_});
+//	}
+//}
+
+void Boss::InitializeTails(const SpawnSettings& settings) { 
+	bossTails_.clear();
+	tailsGroundPos_.clear();
+
+	int count = std::clamp(settings.tailCount, 0, kMaxTail);
+
+	// 現在の座標
+	Vector3 pos = worldTransform_.translation_;
+
+	// 基本は頭の後ろ方向
+	float angle = worldTransform_.rotation_.y - kPi;
+
+	Vector3 direction = {std::sinf(angle), 0.0f, std::cosf(angle)};
+
+	// 現在目指している経由地点
 	std::size_t waypoint = 0;
-	for (int index = 0; index < kMaxFootprint; ++index) {
-		float remainingDistance = index > 0 ? kMaxWalkSpeed : 0.0f;
-		while (remainingDistance > 0.0f && waypoint < bodyPath.size()) {
-			const Vector3 offset = bodyPath[waypoint] - position;
-			const float distance = Length(offset);
-			if (distance <= remainingDistance) {
-				position = bodyPath[waypoint++];
-				remainingDistance -= distance;
-			}
-			else {
-				position += offset * (remainingDistance / distance);
+
+	for (int i = 0; i < count; i++) {
+
+		float remainingDistance = tailInterval;
+
+		while (remainingDistance > 0.000001f) {
+
+			// 指定された経路が残っている場合
+			if (waypoint < settings.bodyPath.size()) {
+
+				Vector3 offset = settings.bodyPath[waypoint] - pos;
+				offset.y = 0.0f;
+
+				float distance = Length(offset);
+
+				// 既に経由地点に到着している
+				if (distance <= 0.000001f) {
+					waypoint++;
+					continue;
+				}
+
+				direction = offset / distance;
+
+				// 次の経由地点まで進める場合
+				if (distance <= remainingDistance) {
+
+					pos += direction * distance;
+					remainingDistance -= distance;
+					waypoint++;
+				} else {
+
+					pos += direction * remainingDistance;
+					remainingDistance = 0.0f;
+				}
+			} else {
+
+				// 経路がない、または経路の終端
+				// 現在の方向へそのまま伸ばす
+				pos += direction * remainingDistance;
 				remainingDistance = 0.0f;
 			}
 		}
-		// 空の経路、または経路の終端では、その位置を残りの足跡にも使う。
-		footprints_.push_back({position, worldTransform_.rotation_});
+
+		// 尻尾を生成
+		bossTails_.push_back(std::make_unique<BossTail>());
+		bossTails_.back()->Initialize(tailModel_, camera_, pos);
+
+		// 地上座標にも登録
+		tailsGroundPos_.push_back(pos);
 	}
 }
 

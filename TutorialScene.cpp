@@ -2,6 +2,7 @@
 
 #include "CameraController.h"
 #include "Boss.h"
+#include "IIcicles.h"
 #include "Effects.h"
 #include "Player.h"
 #include <algorithm>
@@ -34,6 +35,7 @@ void TutorialScene::Initialize() {
 	snowModel_.reset(Model::CreateFromOBJ("snow"));
 	bossModel_.reset(Model::CreateFromOBJ("Boss"));
 	bossTailModel_.reset(Model::CreateFromOBJ("BossTail"));
+	iciclesModel_.reset(Model::CreateFromOBJ("Icicles"));
 	InitializeLighting();
 	effects_ = std::make_unique<Effects>();
 	effects_->Initialize();
@@ -68,6 +70,7 @@ void TutorialScene::InitializeLighting() {
 	snowModel_->SetLightGroup(lightGroup_.get());
 	bossModel_->SetLightGroup(lightGroup_.get());
 	bossTailModel_->SetLightGroup(lightGroup_.get());
+	iciclesModel_->SetLightGroup(lightGroup_.get());
 }
 
 void TutorialScene::GenerateFloor() {
@@ -180,7 +183,7 @@ void TutorialScene::BeginBossPractice() {
 	                     {0.0f, 0.5f, -4.0f}, {0.0f, 0.5f, 10.0f}};
 	settings.movementMode = Boss::MovementMode::kFollowOnly;
 	boss_ = std::make_unique<Boss>();
-	boss_->Initialize(bossModel_.get(), bossTailModel_.get(), &camera_, player_.get(), settings);
+	boss_->Initialize(bossModel_.get(), bossTailModel_.get(), iciclesModel_.get(), &camera_, player_.get(), settings);
 	initialBossHp_ = boss_->GetHp();
 	bossFed_ = false;
 	bossSelfHit_ = false;
