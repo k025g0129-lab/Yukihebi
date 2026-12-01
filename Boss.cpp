@@ -186,11 +186,8 @@ void Boss::Update(float deltaTime) {
 
 
 	ApplyVisual();
-	if (player_ == nullptr) {
-	}
-	else {
-		CheckSelfCollision();
-	}
+
+	CheckSelfCollision();
 }
 
 void Boss::Draw() {
@@ -920,9 +917,13 @@ void Boss::CheckSelfCollision() {
 		if (impactSpeed < kMinSelfImpactSpeed) {
 			continue;
 		}
+		if (player_ == nullptr) {
+		}
+		else {
+			const int damage = (std::max)(1, static_cast<int>(std::ceil(impactSpeed * kDamagePerImpactSpeed)));
+			hp_ = (std::max)(0, hp_ - damage);
+		}
 
-		const int damage = (std::max)(1, static_cast<int>(std::ceil(impactSpeed * kDamagePerImpactSpeed)));
-		hp_ = (std::max)(0, hp_ - damage);
 
 		// 当たった雪玉を含め、それより後ろの胴体を消す。消える位置は演出用に残す。
 		for (std::size_t removed = index; removed < bossTails_.size(); ++removed) {
