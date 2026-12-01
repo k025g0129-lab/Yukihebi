@@ -1,18 +1,21 @@
 #pragma once
 #include <KamataEngine.h>
 #include <algorithm>
+#include <algorithm>
 #include <cstddef>
+#include <cstddef>
+#include <cstdlib>
 #include <iterator>
 #include <list>
 #include <memory>
 #include <vector>
 #include "Ease.h"
-#include <cstdlib>
 #include "GameMath.h"
 #include "IIcicles.h"
 
 #include <cmath>
 #include "BossTail.h"
+#include "TitleScene.h"
 
 
 class Player;
@@ -87,8 +90,8 @@ public:
 	void RushUpdate();
 
 	//薙ぎ払い
-	void SweepingInitialize(); 
-	void SweepingUpdate(); 
+	void SweepingInitialize();
+	void SweepingUpdate();
 	void TailsFanUpdate();
 	void SweepingAttackUpdate();
 	bool IsCanSweeping();
@@ -162,8 +165,8 @@ private:
 	Behavior behavior_;
 	Behavior behaviorRequest_;
 	MovementMode movementMode_ = MovementMode::kCombat;
-
-
+	TitleScene* titleScene_ = nullptr;
+	Vector3 playerPos;
 
 	//基本変数設定
 	const Camera* camera_ = nullptr;
@@ -212,11 +215,11 @@ private:
 	//薙ぎ払い
 	SweepingAttack sweepingAttack;
 	float sweepingT = 0.0f;
-	float kTailsFanAngle = - 3.14f / 16.0f;
-	static inline const float kMaxSweepingChargeTime = 2.0f;
-	static inline const float kMaxSweepingAttackTime = 2.0f;
+	float kTailsFanAngle = -3.14f / 16.0f;
+	static constexpr float kMaxSweepingChargeTime = 2.0f;
+	static constexpr float kMaxSweepingAttackTime = 2.0f;
 	float sweepingStartAngle = 0.0f;
-	static inline const float kMaxSweepingMustTail = 6;
+	static constexpr float kMaxSweepingMustTail = 6;
 
 	// 尻尾叩きつけ、つらら落とし
 	TailSlap tailSlap = TailSlap::RaiseTail;
