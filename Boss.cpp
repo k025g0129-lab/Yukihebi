@@ -1,4 +1,4 @@
-﻿#include "Boss.h"
+#include "Boss.h"
 #include "Player.h"
 
 Boss::Boss() = default;
@@ -9,7 +9,8 @@ void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Play
 	Initialize(model, tailModel, camera, player, SpawnSettings{});
 }
 
-void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player, const SpawnSettings& settings) {
+void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player,
+                      const SpawnSettings& settings) {
 	behavior_ = Behavior::kTrackingWalk;
 	behaviorRequest_ = Behavior::kUnknown;
 	movementMode_ = settings.movementMode;
@@ -24,7 +25,7 @@ void Boss::Initialize(Model* model, Model* tailModel, const Camera* camera, Play
 	pulseDuration_ = 0.0f;
 	pulseAmount_ = 0.0f;
 	removedTailPositions_.clear();
-
+	titleScene_ = new TitleScene;
 	camera_ = camera;
 	model_ = model;
 	worldTransform_.Initialize();
@@ -105,7 +106,11 @@ void Boss::Update(float deltaTime) {
 
 
 	ApplyVisual();
-	CheckSelfCollision();
+	if (player_ == nullptr) {
+	}
+	else {
+		CheckSelfCollision();
+	}
 }
 
 void Boss::Draw() {
@@ -185,8 +190,33 @@ Behavior Boss::BehaviorLottery() {
 
 void Boss::FaceTowardPlayer() {
 	//顔をプレイヤーの方向に徐々に向けさせる
+	if (player_ == nullptr) {
+		const Vector2 mouse = Input::GetInstance()->GetMousePosition();
 
-	Vector3 playerPos = player_->GetVector3();
+		// 画面座標から、カメラを基準とした方向を求める。
+		const float x = (mouse.x / WinApp::kWindowWidth * 2.0f - 1.0f) / camera_->matProjection.m[0][0];
+
+		const float y = (1.0f - mouse.y / WinApp::kWindowHeight * 2.0f) / camera_->matProjection.m[1][1];
+
+		// カメラの傾きを反映する。
+		const float angle = camera_->rotation_.x;
+		const float directionY = y * std::cos(angle) - std::sin(angle);
+		const float directionZ = y * std::sin(angle) + std::cos(angle);
+
+		if (std::abs(directionY) < 0.00001f) {
+			return;
+		}
+
+		// ボスと同じ高さになる位置を求める。
+		const float targetY = worldTransform_.translation_.y;
+		const float distance = (targetY - camera_->translation_.y) / directionY;
+
+		playerPos = {camera_->translation_.x + x * distance, targetY, camera_->translation_.z + directionZ * distance};
+	}
+	else {
+		playerPos = player_->GetVector3();
+	}
+
 	float turnAngle = 0.0f;
 
 	float dx = playerPos.x - worldTransform_.translation_.x;
@@ -208,7 +238,7 @@ void Boss::FaceTowardPlayer() {
 void Boss::NotFaceTowardPlayer() {
 	// 顔をプレイヤーの逆方向に徐々に向けさせる
 
-	Vector3 playerPos = player_->GetVector3();
+	playerPos = player_->GetVector3();
 	float turnAngle = 0.0f;
 
 	float dx = playerPos.x - worldTransform_.translation_.x;
@@ -407,7 +437,7 @@ bool Boss::IsCanSweeping() {
 		return false;
 	}
 
-	Vector3 playerPos = player_->GetWorldTransform().translation_;
+	playerPos = player_->GetWorldTransform().translation_;
 
 	float dx = worldTransform_.translation_.x - playerPos.x;
 	float dz = worldTransform_.translation_.z - playerPos.z;
