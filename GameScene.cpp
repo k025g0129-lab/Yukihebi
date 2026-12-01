@@ -275,8 +275,9 @@ void GameScene::Initialize() {
 
 	bossModel_ = Model::CreateFromOBJ("Boss");
 	bossTailModel_ = Model::CreateFromOBJ("BossTail");
+	iciclesModel_ = Model::CreateFromOBJ("Icicles");
 	boss_ = new Boss();
-	boss_->Initialize(bossModel_, bossTailModel_, &camera_, player_);
+	boss_->Initialize(bossModel_, bossTailModel_, iciclesModel_, &camera_, player_);
 	previousBossHp_ = boss_->GetHp();
 	bossFrameSpeed_ = 0.0f;
 	snowBuildParticleTimer_ = 0.0f;
@@ -658,8 +659,9 @@ void GameScene::CheckAllCollisions() {
 	const WorldTransform& bossTransform = boss_->GetWorldTransform();
 	Vector3 contactPosition = bossTransform.translation_;
 	int contactDamage = 0;
+
 	if (IsCollisionBallToBall(playerPosition, playerRadius,
-	                          contactPosition, boss_->GetHeadBodyRadius())) {
+	    contactPosition, boss_->GetHeadBodyRadius())) {
 		contactDamage = playerHeadContactDamage_;
 	}
 	else {
@@ -672,6 +674,18 @@ void GameScene::CheckAllCollisions() {
 			}
 		}
 	}
+
+	//つららとプレイヤーとの接触でダメージ
+
+	for (std::size_t index = 0; index < boss_->GetIciclesCount(); ++index) {
+		if (IsCollisionBallToAABB(playerPosition, playerRadius, boss_->GetIciclesPos(index), boss_->GetIciclesHalfSize(index))) {
+			contactDamage = playerTailContactDamage_;
+		
+		}
+
+	}
+
+	//ノックバック演出
 	if (player_->ApplyDamage(contactDamage)) {
 		Vector3 knockback = playerPosition - contactPosition;
 		knockback.y = 0.0f;
@@ -687,6 +701,10 @@ void GameScene::CheckAllCollisions() {
 		SpawnBossEffect(playerPosition, Normalize(knockback), playerRadius,
 		                {1.0f, 0.55f, 0.3f, 1.0f}, 16, 3.0f);
 	}
+
+
+
+
 	// ダメージの有無（無敵時間中を含む）に関わらず、頭・口・胴体の中へは入れない。
 	// ダメージ判定の後に押し出すので、次のフレームに接触すればダメージ判定は働く。
 	// 胴体の球は互いに重なっているため、一つから出した先が隣に入ることがある。数回繰り返して解消する。

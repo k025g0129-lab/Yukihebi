@@ -21,6 +21,7 @@
     <ClCompile Include="TutorialScene.cpp" />
     <ClCompile Include="Ranking.cpp" />
     <ClCompile Include="Ease.cpp" />
+    <ClCompile Include="IIcicles.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BossTail.h" />
@@ -43,5 +44,6 @@
     <ClInclude Include="Ranking.h" />
     <ClInclude Include="Boss.h" />
     <ClInclude Include="Ease.h" />
+    <ClInclude Include="IIcicles.h" />
   </ItemGroup>
 </Project>
