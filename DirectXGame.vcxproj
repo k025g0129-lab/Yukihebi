@@ -190,6 +190,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="HttpClient.cpp" />
     <ClCompile Include="HttpTask.cpp" />
+    <ClCompile Include="IIcicles.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MapChipField.cpp" />
     <ClCompile Include="MapCollider.cpp" />
@@ -211,6 +212,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="HttpClient.h" />
     <ClInclude Include="HttpTask.h" />
+    <ClInclude Include="IIcicles.h" />
     <ClInclude Include="MapChipField.h" />
     <ClInclude Include="MapCollider.h" />
     <ClInclude Include="Player.h" />

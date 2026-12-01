@@ -114,6 +114,7 @@ Vector3 LookRotationEuler(const Vector3& from, const Vector3& to);
 // 当たり判定
 //========================================
 int IsCollisionBallToBall(Vector3 pos1, float radius1, Vector3 pos2, float radius2);
+int IsCollisionBallToAABB(Vector3 ballPos, float radius, Vector3 box, Vector3 boxHalfSize);
 
 //========================================
 // 乱数
