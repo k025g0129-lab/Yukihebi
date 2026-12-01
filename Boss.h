@@ -12,11 +12,10 @@
 #include "Ease.h"
 #include "GameMath.h"
 #include "IIcicles.h"
-
 #include <cmath>
 #include "BossTail.h"
 #include "TitleScene.h"
-
+#include "AttackWarning.h"
 
 class Player;
 class Snow;
@@ -253,4 +252,9 @@ private:
 	BossTail mouth;
 	static constexpr float kMouthRange = 1.0f;
 	static constexpr float kMouthRadius = 0.5f;
+
+	//攻撃範囲
+	Model* warningModel_ = nullptr;
+	AttackWarning attackWarning;
+
 };

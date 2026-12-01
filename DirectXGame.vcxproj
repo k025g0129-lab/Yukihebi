@@ -178,6 +178,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="AttackWarning.cpp" />
     <ClCompile Include="Boss.cpp" />
     <ClCompile Include="BossTail.cpp" />
     <ClCompile Include="ClearScene.cpp" />
@@ -201,6 +202,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClCompile Include="TutorialScene.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AttackWarning.h" />
     <ClInclude Include="BossTail.h" />
     <ClInclude Include="ClearScene.h" />
     <ClInclude Include="Ease.h" />

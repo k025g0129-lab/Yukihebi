@@ -61,6 +61,9 @@ void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const
 
 
 	chargTimeRate_ = 1.0f;
+
+	warningModel_ = tailModel;
+	attackWarning.Initialize(warningModel_);
 }
 
 //void Boss::InitializeFootprints(const std::vector<Vector3>& bodyPath) {
@@ -201,6 +204,12 @@ void Boss::Draw() {
 	for (std::unique_ptr<IIcicles>& icicle : icicles_) {
 		icicle->Draw();
 	}
+
+	if (sweepingAttack == SweepingAttack::FaceTowardFanCharge && behavior_ == Behavior::kSweeping) {
+	
+		attackWarning.Draw(*camera_);
+	}
+
 }
 
 void Boss::BehaviorRequest() {
@@ -268,10 +277,10 @@ Behavior Boss::BehaviorLottery() {
 	std::vector<Behavior> candidates;
 
 	//追従
-	candidates.push_back(Behavior::kTrackingWalk);
+	//candidates.push_back(Behavior::kTrackingWalk);
 
 	//突撃
-	candidates.push_back(Behavior::kRush);
+	//candidates.push_back(Behavior::kRush);
 
 	//薙ぎ払い
 	if (IsCanSweeping()) {
@@ -431,6 +440,8 @@ void Boss::SweepingUpdate() {
 	case FaceTowardFanCharge:
 		FaceTowardPlayer();
 		TailsFanUpdate();
+
+		attackWarning.Update(worldTransform_.translation_, static_cast<float>(bossTails_.size()) * tailInterval, sweepingT);
 
 		if (sweepingT > GetChargTime(kMaxSweepingChargeTime)) {
 			sweepingStartAngle = worldTransform_.rotation_.y;
