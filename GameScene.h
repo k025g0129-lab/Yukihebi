@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 #include "MapChipField.h"
-
+#include "IIcicles.h"
 #include "Snow.h"
 using namespace KamataEngine;
 
@@ -160,6 +160,7 @@ private:
 	CameraController* cameraController_;
 	Model* bossModel_ = nullptr;
 	Model* bossTailModel_ = nullptr;
+	Model* iciclesModel_ = nullptr;
 	Boss* boss_ = nullptr;
 
 	//終了フラグ

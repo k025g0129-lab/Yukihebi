@@ -11,11 +11,11 @@
 #include <vector>
 #include "Ease.h"
 #include "GameMath.h"
-
+#include "IIcicles.h"
 #include <cmath>
 #include "BossTail.h"
 #include "TitleScene.h"
-
+#include "AttackWarning.h"
 
 class Player;
 class Snow;
@@ -29,6 +29,7 @@ enum class Behavior {
 	kDamageReaction,
 	kRush,
 	kSweeping,
+	kTailSlap,
 	k,
 	kUnknown,
 };
@@ -44,9 +45,9 @@ enum SweepingAttack {
 	Attack,
 };
 
-struct Footprint {
-	Vector3 pos;
-	Vector3 rot;
+enum TailSlap {
+	RaiseTail,
+	LowerTail,
 };
 
 
@@ -58,7 +59,7 @@ public:
 	struct SpawnSettings {
 		Vector3 position = {0.0f, 0.5f, 0.0f};
 		float yaw = 0.0f;
-		int tailCount = 5;
+		int tailCount = 15;
 		// 頭から過去へたどる折れ線。足跡の間隔は通常歩行と同じにする。
 		std::vector<Vector3> bodyPath;
 		MovementMode movementMode = MovementMode::kCombat;
@@ -67,9 +68,8 @@ public:
 	Boss();
 	~Boss();
 
-	void Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player);
-	void Initialize(Model* model, Model* tailModel, const Camera* camera, Player* player,
-	                const SpawnSettings& settings);
+	void Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player);
+	void Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player, const SpawnSettings& settings);
 	void Update(float deltaTime);
 	void Draw();
 
@@ -94,11 +94,25 @@ public:
 	void TailsFanUpdate();
 	void SweepingAttackUpdate();
 	bool IsCanSweeping();
+	
+	//尻尾叩きつけ、つらら落とし
+	void TailSlapInitialize();
+	void TailSlapUpdate(); 
+	void RaiseTailUpdate(); 
+	void LowerTailUpdate(); 
 
+	//つらら
+	void SpawnIcicles();
+	void IciclesUpdate(float deltaTime);
+
+	std::size_t GetIciclesCount() const { return icicles_.size(); };
+	Vector3 GetIciclesPos(std::size_t index) const { return icicles_[index]->GetPos(); };
+	Vector3 GetIciclesHalfSize(std::size_t index) const { return icicles_[index]->GetHalfSize(); };
 
 	//尻尾
 	bool AddTail();
 	bool TryEatSnow();
+	void SaveTailGroundPos();
 	bool IsDead() const { return hp_ <= 0; }
 	int GetHp() const { return hp_; }
 	int GetMaxHp() const { return kMaxHp; }
@@ -134,11 +148,17 @@ public:
 	void DrainRemovedTailPositions(std::vector<Vector3>& positions);
 
 private:
-	void InitializeFootprints(const std::vector<Vector3>& bodyPath);
+	//void InitializeFootprints(const std::vector<Vector3>& bodyPath);
+	void InitializeTails(const SpawnSettings& settings);
 	void UpdateFollowing();
 	void CheckSelfCollision();
 	// フラッシュと膨らみを色と行列へ反映する。
 	void ApplyVisual();
+
+	//バーサーカーモード
+	float GetWalkSpeed();
+	int IsBerserk();
+	float GetChargTime(float baseTime);
 
 	//状態
 	Behavior behavior_;
@@ -160,6 +180,7 @@ private:
 	Vector3 velocity_{};
 	float selfCollisionAgeSeconds_ = 0.0f;
 	float selfHitCooldownRemaining_ = 0.0f;
+	float chargTimeRate_ = 1.0f;
 
 	//演出
 	float damageFlashRemaining_ = 0.0f;
@@ -199,15 +220,30 @@ private:
 	float sweepingStartAngle = 0.0f;
 	static constexpr float kMaxSweepingMustTail = 6;
 
+	// 尻尾叩きつけ、つらら落とし
+	TailSlap tailSlap = TailSlap::RaiseTail;
+	float tailSlapT = 0.0f;
+	static inline const float kMaxTailSlapChargeTime = 2.0f;
+	static inline const float kMaxTailSlapAttackTime = 0.5f / 2.0f;
+	static inline const float kTailSlapAddAngle = 3.14f / 15.0f;
+	static inline const float kTailSlapMaxAngle = 3.14f / 3.0f;
+	static inline const float kTailSlapDelay = kMaxTailSlapAttackTime * 0.7f;	
+
+	//つらら
+	std::vector<std::unique_ptr<IIcicles>> icicles_;
+	Model* iciclesModel_ = nullptr;
+	static inline const int kIciclesCount = 5;	
+	static inline const float kIciclesSpawnRadius = 3.0f;
+	static inline const float kIciclesSpawnHeight = 20.0f;
+
+
 	//尻尾
 	Model* tailModel_ = nullptr;
 	std::vector<std::unique_ptr<BossTail>> bossTails_;
+	std::vector<Vector3> tailsGroundPos_;
 	BossTail* bossTail_;
-	static constexpr int kDefaultMaxTail = 5;
+	static constexpr int kDefaultMaxTail = 15;
 	static constexpr int kMaxTail = 30;
-	static constexpr int kTailInterval = 30;
-	static constexpr int kMaxFootprint = kMaxTail * kTailInterval + 1;
-	std::list<Footprint> footprints_;
 	static constexpr float kTailRadius = 0.5f;
 	static constexpr float kHeadBodyRadius = 0.75f;
 	static constexpr float tailInterval = kTailRadius * 2.0f;
@@ -216,4 +252,9 @@ private:
 	BossTail mouth;
 	static constexpr float kMouthRange = 1.0f;
 	static constexpr float kMouthRadius = 0.5f;
+
+	//攻撃範囲
+	Model* warningModel_ = nullptr;
+	AttackWarning attackWarning;
+
 };

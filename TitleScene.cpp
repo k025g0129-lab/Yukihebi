@@ -7,6 +7,7 @@
 #include <utility>
 #include "Boss.h"
 #include "Effects.h"
+
 using namespace KamataEngine;
 
 void TitleScene::Initialize() {
@@ -18,6 +19,7 @@ void TitleScene::Initialize() {
 
 	bossModel_.reset(Model::CreateFromOBJ("Boss"));
 	bossTailModel_.reset(Model::CreateFromOBJ("BossTail"));
+	iciclesModel_.reset(Model::CreateFromOBJ("BossTail"));
 	Boss::SpawnSettings settings;
 	settings.position = {-4.0f, 0.5f, 0.0f};
 	settings.yaw = std::numbers::pi_v<float> * 0.5f;
@@ -33,7 +35,7 @@ void TitleScene::Initialize() {
 	};
 	settings.movementMode = Boss::MovementMode::kFollowOnly;
 	boss_ = new Boss;
-	boss_->Initialize(bossModel_.get(), bossTailModel_.get(), &camera_, nullptr, settings);
+	boss_->Initialize(bossModel_.get(), bossTailModel_.get(), iciclesModel_.get(), &camera_, nullptr, settings);
 	// TitleScene::Initialize() 内
 	cameraController_.SetCamera(&camera_);
 	cameraController_.Initialize(); // この中でCameraも初期化される

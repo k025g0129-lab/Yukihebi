@@ -242,6 +242,18 @@ int IsCollisionBallToBall(Vector3 pos1, float radius1, Vector3 pos2, float radiu
 	return d <= radius * radius;
 }
 
+int IsCollisionBallToAABB(Vector3 ballPos, float radius, Vector3 box, Vector3 boxHalfSize) { 
+	Vector3 min = box - boxHalfSize;
+	Vector3 max = box + boxHalfSize;
+
+	Vector3 closestPos = {std::clamp(ballPos.x, min.x, max.x), std::clamp(ballPos.y, min.y, max.y), std::clamp(ballPos.z, min.z, max.z)};
+
+	float distance = LengthSquared(ballPos - closestPos);
+
+	return distance <= radius * radius;
+
+}
+
 //========================================
 // 乱数
 //========================================

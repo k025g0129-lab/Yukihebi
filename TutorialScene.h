@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "KamataEngine.h"
 #include "MapChipField.h"
@@ -12,6 +12,7 @@ class Player;
 class CameraController;
 class Boss;
 class Effects;
+class IIcicles;
 
 // 操作・判定は既存クラスを使い、敵を追従専用に設定して練習の進行を管理する。
 class TutorialScene {
@@ -66,6 +67,7 @@ private:
 	std::unique_ptr<KamataEngine::Model> snowModel_;
 	std::unique_ptr<KamataEngine::Model> bossModel_;
 	std::unique_ptr<KamataEngine::Model> bossTailModel_;
+	std::unique_ptr<KamataEngine::Model> iciclesModel_;
 	KamataEngine::Camera camera_{};
 	MapChipField mapChipField_;
 	std::vector<std::unique_ptr<KamataEngine::WorldTransform>> floorBlocks_;

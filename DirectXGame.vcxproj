@@ -178,6 +178,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="AttackWarning.cpp" />
     <ClCompile Include="Boss.cpp" />
     <ClCompile Include="BossTail.cpp" />
     <ClCompile Include="ClearScene.cpp" />
@@ -190,6 +191,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="HttpClient.cpp" />
     <ClCompile Include="HttpTask.cpp" />
+    <ClCompile Include="IIcicles.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MapChipField.cpp" />
     <ClCompile Include="MapCollider.cpp" />
@@ -200,6 +202,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClCompile Include="TutorialScene.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AttackWarning.h" />
     <ClInclude Include="BossTail.h" />
     <ClInclude Include="ClearScene.h" />
     <ClInclude Include="Ease.h" />
@@ -211,6 +214,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="HttpClient.h" />
     <ClInclude Include="HttpTask.h" />
+    <ClInclude Include="IIcicles.h" />
     <ClInclude Include="MapChipField.h" />
     <ClInclude Include="MapCollider.h" />
     <ClInclude Include="Player.h" />
