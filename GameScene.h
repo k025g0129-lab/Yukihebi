@@ -1,7 +1,10 @@
-#pragma once
+﻿#pragma once
 #include <KamataEngine.h>
+#include <array>
 #include <chrono>
 #include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 #include "MapChipField.h"
 #include "IIcicles.h"
@@ -85,6 +88,25 @@ public:
 	}
 
 private:
+	// パスと音量の設定は GameScene.cpp の InitializeSounds にまとめる。
+	enum class SoundId {
+		kBgm, kSnowCreate, kSnowKick, kSnowMaxSize, kSnowPlayerHit, kSnowHit, kSnowWallHit,
+		kSnowBreak, kBossEat, kPlayerDamage, kBossDamage, kBossDefeat, kPlayerDefeat, kCount
+	};
+	struct SceneSound {
+		float volume = 1.0f;
+		bool loop = false;
+		// ハンドルの0も有効なので、未設定はoptionalで区別する。
+		std::optional<uint32_t> dataHandle;
+		std::optional<uint32_t> voiceHandle;
+	};
+	void InitializeSounds();
+	void LoadSceneSound(SoundId id, const std::string& path, float volume = 1.0f, bool loop = false);
+	void PlaySceneSound(SoundId id);
+	void StopSceneSound(SoundId id);
+	void StopSounds();
+	std::array<SceneSound, static_cast<std::size_t>(SoundId::kCount)> sounds_{};
+
 	const Input* input = Input::GetInstance();
 	void GenerateBlocks();
 	void RequestHitStop(float durationSeconds);
@@ -104,6 +126,7 @@ private:
 	void UpdateEnding(float deltaTime);
 
 	enum class Ending { kNone, kBossDefeated, kPlayerDefeated };
+
 	Ending ending_ = Ending::kNone;
 	float endingTimer_ = 0.0f;
 	std::vector<Vector3> defeatChain_; // 撃破時に順に爆ぜる尻尾の位置
@@ -121,6 +144,10 @@ private:
 	std::chrono::steady_clock::time_point previousTime_{};
 	float snowPhysicsAccumulator_ = 0.0f;
 	float hitStopRemainingSeconds_ = 0.0f;
+	// 雪玉の山で衝突が連鎖すると、ヒットストップが明けるたびに次が入って重く見える。
+	// 雪玉同士のヒットストップは一度入れたらこの秒数は入れない。
+	float snowHitStopCooldown_ = 0.0f;
+	static constexpr float kSnowHitStopCooldown = 0.25f;
 	SnowEffectFeedbackSettings snowEffectFeedbackSettings_{};
 	BossFeedbackSettings bossFeedbackSettings_{};
 	int previousBossHp_ = 0;
@@ -151,4 +178,5 @@ private:
 	/// <summary>ステージ全体を1方向から照らす平行光源を設定する。</summary>
 	void InitializeDirectionalLight();
 	void UpdateLighting();
+	bool firstPerson = false;
 };
