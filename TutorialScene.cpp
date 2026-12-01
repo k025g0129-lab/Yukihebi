@@ -533,7 +533,7 @@ void TutorialScene::UpdateGuide() {
 		}
 	}
 	successLabel_->SetPosition({guidePosition.x + kGuideWidth - 352.0f, guidePosition.y + 12.0f});
-	const Vector2 progressPosition{guidePosition.x + 32.0f, guidePosition.y + 184.0f};
+	constexpr Vector2 progressPosition{guidePosition.x + 32.0f, guidePosition.y + 184.0f};
 	progressBackground_->SetPosition(progressPosition);
 	progressBackground_->SetSize({kProgressWidth, 6.0f});
 	progressBar_->SetPosition(progressPosition);
