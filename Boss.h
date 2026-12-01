@@ -1,18 +1,21 @@
 #pragma once
 #include <KamataEngine.h>
 #include <algorithm>
+#include <algorithm>
 #include <cstddef>
+#include <cstddef>
+#include <cstdlib>
 #include <iterator>
 #include <list>
 #include <memory>
 #include <vector>
 #include "Ease.h"
-#include <cstdlib>
 #include "GameMath.h"
 #include "IIcicles.h"
 
 #include <cmath>
 #include "BossTail.h"
+#include "TitleScene.h"
 
 
 class Player;
@@ -51,10 +54,23 @@ enum TailSlap {
 
 class Boss {
 public:
+	enum class MovementMode { kCombat, kFollowOnly };
+
+	// 出現時の姿勢・胴体の配置。未指定なら本編と同じ初期状態になる。
+	struct SpawnSettings {
+		Vector3 position = {0.0f, 0.5f, 0.0f};
+		float yaw = 0.0f;
+		int tailCount = 15;
+		// 頭から過去へたどる折れ線。足跡の間隔は通常歩行と同じにする。
+		std::vector<Vector3> bodyPath;
+		MovementMode movementMode = MovementMode::kCombat;
+	};
+
 	Boss();
 	~Boss();
 
 	void Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player);
+	void Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player, const SpawnSettings& settings);
 	void Update(float deltaTime);
 	void Draw();
 
@@ -74,8 +90,8 @@ public:
 	void RushUpdate();
 
 	//薙ぎ払い
-	void SweepingInitialize(); 
-	void SweepingUpdate(); 
+	void SweepingInitialize();
+	void SweepingUpdate();
 	void TailsFanUpdate();
 	void SweepingAttackUpdate();
 	bool IsCanSweeping();
@@ -133,6 +149,9 @@ public:
 	void DrainRemovedTailPositions(std::vector<Vector3>& positions);
 
 private:
+	//void InitializeFootprints(const std::vector<Vector3>& bodyPath);
+	void InitializeTails(const SpawnSettings& settings);
+	void UpdateFollowing();
 	void CheckSelfCollision();
 	// フラッシュと膨らみを色と行列へ反映する。
 	void ApplyVisual();
@@ -145,8 +164,9 @@ private:
 	//状態
 	Behavior behavior_;
 	Behavior behaviorRequest_;
-
-
+	MovementMode movementMode_ = MovementMode::kCombat;
+	TitleScene* titleScene_ = nullptr;
+	Vector3 playerPos;
 
 	//基本変数設定
 	const Camera* camera_ = nullptr;
@@ -195,11 +215,11 @@ private:
 	//薙ぎ払い
 	SweepingAttack sweepingAttack;
 	float sweepingT = 0.0f;
-	float kTailsFanAngle = - 3.14f / 16.0f;
-	static inline const float kMaxSweepingChargeTime = 2.0f;
-	static inline const float kMaxSweepingAttackTime = 2.0f;
+	float kTailsFanAngle = -3.14f / 16.0f;
+	static constexpr float kMaxSweepingChargeTime = 2.0f;
+	static constexpr float kMaxSweepingAttackTime = 2.0f;
 	float sweepingStartAngle = 0.0f;
-	static inline const float kMaxSweepingMustTail = 6;
+	static constexpr float kMaxSweepingMustTail = 6;
 
 	// 尻尾叩きつけ、つらら落とし
 	TailSlap tailSlap = TailSlap::RaiseTail;
