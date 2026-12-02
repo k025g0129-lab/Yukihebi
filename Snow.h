@@ -16,7 +16,7 @@ public:
 	struct Settings {
 		float initialRadius = 0.2f;
 		float maxRadius = 0.7f;
-		float growthPerDistance = 0.25f;
+		float growthPerDistance = 0.1f;
 		float placementGap = 0.05f;
 
 		float baseMass = 1.0f;
