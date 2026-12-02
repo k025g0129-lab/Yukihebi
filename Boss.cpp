@@ -267,6 +267,7 @@ void Boss::BehaviorUpdate() {
 }
 
 Behavior Boss::BehaviorLottery() {
+
 	std::vector<Behavior> candidates;
 
 	//追従
@@ -281,7 +282,10 @@ Behavior Boss::BehaviorLottery() {
 	}
 
 	//尻尾叩きつけ、つらら落とし
+	if (IsCanTailSlap()) {
 	candidates.push_back(Behavior::kTailSlap);
+	}
+
 
 
 	return candidates[std::rand() % candidates.size()];
@@ -539,7 +543,7 @@ void Boss::SweepingAttackUpdate() {
 }
 
 bool Boss::IsCanSweeping() {
-	if (bossTails_.size() < kMaxSweepingMustTail) {
+	if (bossTails_.size() < kSweepingMustTail) {
 		return false;
 	}
 
@@ -713,6 +717,28 @@ void Boss::LowerTailUpdate() {
 	}
 }
 
+bool Boss::IsCanTailSlap() { 
+
+	if (bossTails_.size() < kTailSlapMustTail) {
+		return false;
+	}
+
+	playerPos = player_->GetWorldTransform().translation_;
+
+	float dx = worldTransform_.translation_.x - playerPos.x;
+	float dz = worldTransform_.translation_.z - playerPos.z;
+
+	float distance = std::sqrtf(dx * dx + dz * dz);
+
+	float range = kIciclesRange * tailInterval + kTailRadius;
+
+	if (distance > range) {
+		return false;
+	}
+
+	return true;
+}
+
 void Boss::SpawnIcicles() {
 	if (!iciclesModel_) {
 		return;
@@ -720,7 +746,12 @@ void Boss::SpawnIcicles() {
 
 	playerPos = player_->GetVector3();
 
-	for (int i = 0; i < kIciclesCount; i++) {
+
+	int count = static_cast<int>(bossTails_.size()) / 3;
+	count = std::clamp(count, 1, 10);
+
+
+	for (int i = 0; i < count; i++) {
 		Vector3 pos = playerPos;
 
 		pos.x += (static_cast<float>(rand() % 601) - 300.0f) / 100.0f;

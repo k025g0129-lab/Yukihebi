@@ -50,7 +50,7 @@ void IIcicles::Update(float deltaTime) {
 		}
 	}
 
-	attackWarning.Update(worldTransform_.translation_, halfSize.x * 2.0f, icicleT);
+	attackWarning.Update(worldTransform_.translation_, halfSize.x * 1.6f, icicleT);
 
 	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_, worldTransform_.translation_);
 	worldTransform_.TransferMatrix();

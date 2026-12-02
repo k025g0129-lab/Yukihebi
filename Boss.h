@@ -100,6 +100,7 @@ public:
 	void TailSlapUpdate(); 
 	void RaiseTailUpdate(); 
 	void LowerTailUpdate(); 
+	bool IsCanTailSlap();
 
 	//つらら
 	void SpawnIcicles();
@@ -218,7 +219,7 @@ private:
 	static constexpr float kMaxSweepingChargeTime = 2.0f;
 	static constexpr float kMaxSweepingAttackTime = 2.0f;
 	float sweepingStartAngle = 0.0f;
-	static constexpr float kMaxSweepingMustTail = 6;
+	static constexpr float kSweepingMustTail = 6.0f;
 
 	// 尻尾叩きつけ、つらら落とし
 	TailSlap tailSlap = TailSlap::RaiseTail;
@@ -228,14 +229,17 @@ private:
 	static inline const float kTailSlapAddAngle = 3.14f / 15.0f;
 	static inline const float kTailSlapMaxAngle = 3.14f / 3.0f;
 	static inline const float kTailSlapDelay = kMaxTailSlapAttackTime * 0.7f;	
+	static constexpr float kTailSlapMustTail = 8.0f;
+
+
 
 	//つらら
 	std::vector<std::unique_ptr<IIcicles>> icicles_;
 	Model* iciclesModel_ = nullptr;
-	static inline const int kIciclesCount = 5;	
+	static inline const int kIciclesMaxCount = 8;	
 	static inline const float kIciclesSpawnRadius = 3.0f;
 	static inline const float kIciclesSpawnHeight = 30.0f;
-
+	static constexpr float kIciclesRange = 15.0f;
 
 	//尻尾
 	Model* tailModel_ = nullptr;
