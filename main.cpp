@@ -127,6 +127,7 @@ void ChangeScene() {
 			//新シーンの生成と初期化
 			tutorialScene = new TutorialScene;
 			tutorialScene->Initialize();
+			break;
 		}
 		if (titleScene->IsSkip()) {
 			// シーン変更
@@ -139,6 +140,7 @@ void ChangeScene() {
 			// 新シーンの生成と初期化
 			gameScene = new GameScene;
 			gameScene->Initialize();
+			break;
 		}
 		break;
 
