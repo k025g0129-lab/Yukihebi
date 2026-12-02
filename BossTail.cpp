@@ -1,7 +1,6 @@
-﻿#include "BossTail.h"
+#include "BossTail.h"
 
 void BossTail::Initialize(Model* model, const Camera* camera, const Vector3 pos) {
-
 	camera_ = camera;
 	model_ = model;
 	worldTransform_.Initialize();
@@ -12,10 +11,11 @@ void BossTail::Initialize(Model* model, const Camera* camera, const Vector3 pos)
 }
 
 void BossTail::Update() {
-
-	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_, worldTransform_.translation_);
+	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_,
+	                                             worldTransform_.translation_);
 	worldTransform_.TransferMatrix();
 }
 
-void BossTail::Draw() { 
-	model_->Draw(worldTransform_, *camera_, &color_); }
+void BossTail::Draw() {
+	model_->Draw(worldTransform_, *camera_, &color_);
+}

@@ -1,23 +1,25 @@
 #include "TutorialScene.h"
 
-#include "CameraController.h"
-#include "Boss.h"
-#include "IIcicles.h"
-#include "Effects.h"
-#include "Player.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
+#include "Boss.h"
+#include "CameraController.h"
+#include "Effects.h"
+#include "Player.h"
 
 using namespace KamataEngine;
 
 namespace {
 	// 初めは胴体の手前。食べさせた後、目印をたどって胴体の向こう側へ回る。
 	constexpr Vector3 kBossPracticePlayerPosition{-1.0f, 0.5f, 2.5f};
-	constexpr std::array<Vector3, 3> kLureWaypoints{{
-		{-1.0f, 0.03f, 6.5f}, {3.0f, 0.03f, 6.5f}, {3.0f, 0.03f, 0.0f}
-	}};
+	constexpr std::array<Vector3, 3> kLureWaypoints{
+		{
+			{-1.0f, 0.03f, 6.5f}, {3.0f, 0.03f, 6.5f}, {3.0f, 0.03f, 0.0f}
+		}
+	};
 
 	float HorizontalDistanceSquared(const Vector3& first, const Vector3& second) {
 		const Vector3 offset = first - second;
@@ -82,9 +84,11 @@ void TutorialScene::GenerateFloor() {
 			}
 			auto block = std::make_unique<WorldTransform>();
 			block->Initialize();
-			block->scale_ = {MapChipField::kBlockWindth * 0.5f,
-			                 MapChipField::kTopDownBlockThickness * 0.5f,
-			                 MapChipField::kBlockHeight * 0.5f};
+			block->scale_ = {
+				MapChipField::kBlockWindth * 0.5f,
+				MapChipField::kTopDownBlockThickness * 0.5f,
+				MapChipField::kBlockHeight * 0.5f
+			};
 			block->translation_ = mapChipField_.GetTopDownPositionByIndex(column, row);
 			block->translation_.y = MapChipField::kTopDownFloorTop - block->scale_.y;
 			block->matWorld_ = MakeAffineMatrix(block->scale_, block->rotation_, block->translation_);
@@ -96,9 +100,11 @@ void TutorialScene::GenerateFloor() {
 
 void TutorialScene::InitializeGuide() {
 	// 操作名・数字・体力は、用意されている文字画像をそのまま使う。
-	const std::array<const char*, 4> controlPaths{{
-		"Image/Space.png", "Image/ositamama.png", "Image/idou.png", "Image/Ekey.png"
-	}};
+	constexpr std::array<const char*, 4> controlPaths{
+		{
+			"Image/Space.png", "Image/ositamama.png", "Image/idou.png", "Image/Ekey.png"
+		}
+	};
 	for (std::size_t index = 0; index < controlPaths.size(); ++index) {
 		controlLabels_[index].reset(Sprite::Create(TextureManager::Load(controlPaths[index]), {}));
 		const Vector2 size = controlLabels_[index]->GetSize();
@@ -114,7 +120,7 @@ void TutorialScene::InitializeGuide() {
 	guideFooter_->SetSize({kGuideTextWidth, kGuideFooterHeight});
 	successLabel_.reset(Sprite::Create(textTexture, {}));
 	successLabel_->SetTextureRect({0.0f, kGuideTextHeight * kGuideCardCount + kGuideFooterHeight * 3.0f},
-	                             {320.0f, 32.0f});
+	                              {320.0f, 32.0f});
 	successLabel_->SetSize({320.0f, 32.0f});
 	const uint32_t whiteTexture = TextureManager::Load("white1x1.png");
 	whiteTexture_ = whiteTexture;
@@ -179,8 +185,10 @@ void TutorialScene::BeginBossPractice() {
 	settings.tailCount = kPracticeTailCount;
 	// 長い胴体を折り返して配置し、回り込む意味を見て理解できるようにする。
 	// これは出現配置だけの設定。衝突判定やダメージ量は本編と同じものを使う。
-	settings.bodyPath = {{-5.0f, 0.5f, 0.0f}, {-5.0f, 0.5f, -4.0f},
-	                     {0.0f, 0.5f, -4.0f}, {0.0f, 0.5f, 10.0f}};
+	settings.bodyPath = {
+		{-5.0f, 0.5f, 0.0f}, {-5.0f, 0.5f, -4.0f},
+		{0.0f, 0.5f, -4.0f}, {0.0f, 0.5f, 10.0f}
+	};
 	settings.movementMode = Boss::MovementMode::kFollowOnly;
 	boss_ = std::make_unique<Boss>();
 	boss_->Initialize(bossModel_.get(), bossTailModel_.get(), iciclesModel_.get(), &camera_, player_.get(), settings);
@@ -225,7 +233,7 @@ void TutorialScene::CheckBossSnowCollisions() {
 		const Vector3 position = it->GetPos();
 		const float radius = it->GetRadius();
 		const bool atMouth = IsCollisionBallToBall(position, radius,
-		    boss_->GetMouthPos(), boss_->GetMouthRadius()) != 0;
+		                                           boss_->GetMouthPos(), boss_->GetMouthRadius()) != 0;
 		if (step_ == Step::kFeed && !bossFed_ && atMouth && it->IsSizeMax() && boss_->TryEatSnow()) {
 			// 本編と同じ「食べる」処理で実際に節を増やす。
 			bossFed_ = true;
@@ -234,10 +242,10 @@ void TutorialScene::CheckBossSnowCollisions() {
 			continue;
 		}
 		bool bodyHit = IsCollisionBallToBall(position, radius,
-		    boss_->GetWorldTransform().translation_, boss_->GetHeadBodyRadius()) != 0;
+		                                     boss_->GetWorldTransform().translation_, boss_->GetHeadBodyRadius()) != 0;
 		for (std::size_t index = 0; index < boss_->GetTailCount() && !bodyHit; ++index) {
 			bodyHit = IsCollisionBallToBall(position, radius,
-			    boss_->GetTailPos(index), boss_->GetTailRadius()) != 0;
+			                                boss_->GetTailPos(index), boss_->GetTailRadius()) != 0;
 		}
 		// 直撃は雪玉が壊れるだけ。HPを減らしたり成功扱いにしたりしない。
 		if (bodyHit && !atMouth) {
@@ -271,8 +279,10 @@ void TutorialScene::ShowBossSelfHit(const std::vector<Vector3>& cutPositions) {
 	for (const Vector3& position : cutPositions) {
 		for (int index = 0; index < 12; ++index) {
 			const Vector3 direction = Random::Direction();
-			effects_->Spawn({position, direction * 3.0f, {1.0f, 0.65f, 0.3f, 1.0f},
-			                 0.08f, 0.65f, 3.0f, 2.0f});
+			effects_->Spawn({
+				position, direction * 3.0f, {1.0f, 0.65f, 0.3f, 1.0f},
+				0.08f, 0.65f, 3.0f, 2.0f
+			});
 		}
 	}
 }
@@ -282,8 +292,9 @@ void TutorialScene::UpdateMarker() {
 		return;
 	}
 	const bool atMouth = step_ == Step::kFeed;
-	marker_.translation_ = atMouth ? boss_->GetMouthPos()
-	    : kLureWaypoints[(std::min)(lureWaypoint_, kLureWaypoints.size() - 1)];
+	marker_.translation_ = atMouth
+		                       ? boss_->GetMouthPos()
+		                       : kLureWaypoints[(std::min)(lureWaypoint_, kLureWaypoints.size() - 1)];
 	marker_.translation_.y = MapChipField::kTopDownFloorTop + 0.03f;
 	marker_.scale_ = {kMarkerRadius, 0.025f, kMarkerRadius};
 	marker_.matWorld_ = MakeAffineMatrix(marker_.scale_, marker_.rotation_, marker_.translation_);
@@ -411,8 +422,8 @@ void TutorialScene::UpdateStep(const Vector3& previousPosition, const std::vecto
 		break;
 	case Step::kLure:
 		if (lureWaypoint_ < kLureWaypoints.size() &&
-		    HorizontalDistanceSquared(player_->GetWorldTransform().translation_, kLureWaypoints[lureWaypoint_])
-		        <= kMarkerRadius * kMarkerRadius) {
+			HorizontalDistanceSquared(player_->GetWorldTransform().translation_, kLureWaypoints[lureWaypoint_])
+			<= kMarkerRadius * kMarkerRadius) {
 			++lureWaypoint_;
 			if (lureWaypoint_ == kLureWaypoints.size()) {
 				CompleteStep();
@@ -473,18 +484,22 @@ float TutorialScene::GetStepProgress() const {
 
 void TutorialScene::UpdateGuide() {
 	// スプライトの座標系はエンジンの基準解像度。
-	const Vector2 guidePosition{(WinApp::kWindowWidth - kGuideWidth) * 0.5f,
-	                            WinApp::kWindowHeight - kGuideHeight - 24.0f};
+	constexpr Vector2 guidePosition{
+		(WinApp::kWindowWidth - kGuideWidth) * 0.5f,
+		WinApp::kWindowHeight - kGuideHeight - 24.0f
+	};
 	guide_->SetPosition(guidePosition);
 	guide_->SetSize({kGuideWidth, kGuideHeight});
 	guideText_->SetPosition({guidePosition.x + 32.0f, guidePosition.y + 48.0f});
 	guideText_->SetTextureRect({0.0f, static_cast<float>(step_) * kGuideTextHeight},
-	                          {kGuideTextWidth, kGuideTextHeight});
+	                           {kGuideTextWidth, kGuideTextHeight});
 	guideText_->SetSize({kGuideTextWidth, kGuideTextHeight});
 	const int footerIndex = step_ == Step::kComplete ? 2 : (boss_ ? 1 : 0);
 	guideFooter_->SetPosition({guidePosition.x + 32.0f, guidePosition.y + 160.0f});
-	guideFooter_->SetTextureRect({0.0f, kGuideTextHeight * kGuideCardCount +
-	    static_cast<float>(footerIndex) * kGuideFooterHeight}, {kGuideTextWidth, kGuideFooterHeight});
+	guideFooter_->SetTextureRect({
+		                             0.0f, kGuideTextHeight * kGuideCardCount +
+		                             static_cast<float>(footerIndex) * kGuideFooterHeight
+	                             }, {kGuideTextWidth, kGuideFooterHeight});
 	const int stepNumber = (std::min)(static_cast<int>(step_) + 1, static_cast<int>(Step::kComplete));
 	stepNumber_->SetPosition({guidePosition.x + 32.0f, guidePosition.y + 12.0f});
 	stepNumber_->SetTextureRect({64.0f * static_cast<float>(stepNumber), 0.0f}, {64.0f, 64.0f});
@@ -521,7 +536,7 @@ void TutorialScene::UpdateGuide() {
 		}
 	}
 	successLabel_->SetPosition({guidePosition.x + kGuideWidth - 352.0f, guidePosition.y + 12.0f});
-	const Vector2 progressPosition{guidePosition.x + 32.0f, guidePosition.y + 184.0f};
+	constexpr Vector2 progressPosition{guidePosition.x + 32.0f, guidePosition.y + 184.0f};
 	progressBackground_->SetPosition(progressPosition);
 	progressBackground_->SetSize({kProgressWidth, 6.0f});
 	progressBar_->SetPosition(progressPosition);
@@ -530,7 +545,7 @@ void TutorialScene::UpdateGuide() {
 		const float hpRatio = static_cast<float>(boss_->GetHp()) / static_cast<float>(boss_->GetMaxHp());
 		bossHpBar_->SetSize({220.0f * hpRatio, 12.0f});
 		bossHpNumber_->SetTextureRect({64.0f * static_cast<float>(std::clamp(boss_->GetHp(), 0, 9)), 0.0f},
-		                             {64.0f, 64.0f});
+		                              {64.0f, 64.0f});
 	}
 }
 

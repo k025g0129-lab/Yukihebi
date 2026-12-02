@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <KamataEngine.h>
 #include <array>
 #include <chrono>
@@ -74,6 +74,7 @@ public:
 
 	//デストラクタのgetter
 	bool IsFinished() const { return finished_; }
+
 
 	//チュートリアルのgetter
 	bool IsTutorial() const { return tutorial_; }
@@ -165,7 +166,7 @@ private:
 
 	//終了フラグ
 	bool finished_ = false;
-
+	bool skip_ = false;
 	//クリアフラグ
 	bool isClear_ = false;
 

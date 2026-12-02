@@ -26,7 +26,7 @@ public:
 		float friction = 0.45f;
 		float rollingResistance = 0.2f;
 		float rollingDeceleration = 0.4f;
-		float rollingMassInfluence = 0.05f; // 半径による質量増加が減速へ与える割合
+		float rollingMassInfluence = 0.09f; // 半径による質量増加が減速へ与える割合
 		float wallRestitution = 0.65f;
 		float floorRestitution = 0.0f;
 		float bounceThreshold = 0.5f;
