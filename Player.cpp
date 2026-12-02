@@ -1,10 +1,11 @@
-﻿#include "Player.h"
+#include "Player.h"
 
 #include <algorithm>
 #include <cmath>
 #include "GameMath.h"
 #include "MapChipField.h"
 XINPUT_STATE Xstate;
+XINPUT_STATE XpreState;
 Player::Player() = default;
 Player::~Player() = default;
 
@@ -65,6 +66,7 @@ void Player::Update(float deltaTime) {
 		return;
 	}
 	Input::GetInstance()->GetJoystickState(0, Xstate);
+	Input::GetInstance()->GetJoystickStatePrevious(0, XpreState);
 	//==========================
 	// 入力処理
 	//==========================
@@ -77,7 +79,7 @@ void Player::Update(float deltaTime) {
 	//=========================
 
 	if (numberOfJoysticks > 0) {
-		direction.x = Xstate.Gamepad.sThumbLX / 32768.0f; // XZ平面の移動方向を決定する。左に移動する場合は、X軸方向に-1.0fを加算する。
+		direction.x += Xstate.Gamepad.sThumbLX / 32768.0f; // XZ平面の移動方向を決定する。左に移動する場合は、X軸方向に-1.0fを加算する。
 		direction.z += Xstate.Gamepad.sThumbLY / 32768.0f;
 	}
 	if ((input->PushKey(DIK_A) || input->PushKey(DIK_LEFT))) {
@@ -133,8 +135,8 @@ void Player::Update(float deltaTime) {
 			const Vector3 offset = snow.GetPos() - worldTransform_.translation_;
 			const float reach = GetCollisionRadius() + snow.GetRadius() + 0.05f;
 			if (!snow.IsHeld() && std::abs(offset.y) <= reach &&
-			    offset.x * offset.x + offset.z * offset.z <= reach * reach &&
-			    Dot(facing_, Vector3{offset.x, 0.0f, offset.z}) > 0.0f) {
+				offset.x * offset.x + offset.z * offset.z <= reach * reach &&
+				Dot(facing_, Vector3{offset.x, 0.0f, offset.z}) > 0.0f) {
 				loadMass = (std::max)(loadMass, snow.GetMass());
 			}
 		}
@@ -189,7 +191,8 @@ void Player::Update(float deltaTime) {
 	// ==========================
 
 	// 雪玉を生成する。すでに雪玉を持っている場合は、雪玉の位置を更新する。
-	if (input->TriggerKey(DIK_SPACE) && snow_ == nullptr) {
+	if ((input->TriggerKey(DIK_SPACE)) || ((Xstate.Gamepad.wButtons & XINPUT_GAMEPAD_A) && !(XpreState.Gamepad.wButtons
+		& XINPUT_GAMEPAD_A)) && snow_ == nullptr) {
 		// 雪玉を生成する。snows_ に追加する。
 		snows_.emplace_back();
 		// 生成した雪玉を保持する。snows_ の最後の要素を取得する。
@@ -223,8 +226,8 @@ void Player::Update(float deltaTime) {
 			const float horizontalDistanceSquared = offset.x * offset.x + offset.z * offset.z;
 			const float allowedDistance = GetCollisionRadius() + snow.GetRadius() + kickReach_;
 			if (std::abs(offset.y) <= allowedDistance &&
-			    horizontalDistanceSquared <= allowedDistance * allowedDistance &&
-			    (nearest == nullptr || horizontalDistanceSquared < nearestDistanceSquared)) {
+				horizontalDistanceSquared <= allowedDistance * allowedDistance &&
+				(nearest == nullptr || horizontalDistanceSquared < nearestDistanceSquared)) {
 				nearest = &snow;
 				nearestDistanceSquared = horizontalDistanceSquared;
 			}
@@ -317,10 +320,11 @@ void Player::SetMapChipField(MapChipField* field) {
 void Player::UpdateSnowPhysics(float deltaTime, MapChipField& map) {
 	for (auto it = snows_.begin(); it != snows_.end();) {
 		it->UpdatePhysics(deltaTime, map, worldTransform_.translation_, velocity_,
-		                   worldTransform_.scale_.x);
+		                  worldTransform_.scale_.x);
 		if (&*it != snow_ && it->GetPos().y < snowDespawnY_) {
 			it = snows_.erase(it);
-		} else {
+		}
+		else {
 			++it;
 		}
 	}
