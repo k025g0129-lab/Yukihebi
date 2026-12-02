@@ -234,7 +234,7 @@ private:
 	Model* iciclesModel_ = nullptr;
 	static inline const int kIciclesCount = 5;	
 	static inline const float kIciclesSpawnRadius = 3.0f;
-	static inline const float kIciclesSpawnHeight = 20.0f;
+	static inline const float kIciclesSpawnHeight = 30.0f;
 
 
 	//尻尾

@@ -1,6 +1,7 @@
 #pragma once
 #include <KamataEngine.h>
 #include <algorithm>
+#include "AttackWarning.h"
 
 using namespace KamataEngine;
 
@@ -22,6 +23,7 @@ public:
 	ObjectColor color_{};
 	Model* model_ = nullptr;
 
+	float icicleT = 0.0f;
 	float fallT = 0.0f;
 	int isDead_ = false;
 	float velocityY_ = 0.0f;
@@ -29,10 +31,12 @@ public:
 	static constexpr float kGroundY = 0.0f;
 	static constexpr float kGroundResidualTime = 1.0f;
 	static constexpr Vector3 halfSize = {
-		0.35f,
+		0.7f,
 		1.0f,
-		0.35f
+		0.7f
 	};
+
+	AttackWarning attackWarning;
 
 
 };
