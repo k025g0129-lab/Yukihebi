@@ -22,6 +22,7 @@ public:
 	//デストラクタ
 	~TitleScene();
 
+
 	// デスフラグのgetter
 	bool IsFinished() const { return finished_; }
 	bool IsSkip() const { return skip_; }
