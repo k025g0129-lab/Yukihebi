@@ -5,11 +5,13 @@ Boss::Boss() = default;
 
 Boss::~Boss() = default;
 
-void Boss::Initialize(Model * model, Model * tailModel, Model * IciclesModel, const Camera* camera, Player* player) {
+void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player) {
 	Initialize(model, tailModel, IciclesModel, camera, player, SpawnSettings{});
 }
 
-void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player, const SpawnSettings& settings) {
+
+void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player,
+                      const SpawnSettings& settings) {
 	behavior_ = Behavior::kTrackingWalk;
 	behaviorRequest_ = Behavior::kUnknown;
 	movementMode_ = settings.movementMode;
@@ -54,7 +56,7 @@ void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const
 	mouth.Initialize(tailModel_, camera_, GetMouthPos());
 	mouth.SetColor(Vector4{1.0f, 0.0f, 0.0f, 1.0f});
 
-	tailSlap = TailSlap::RaiseTail;
+	tailSlap = RaiseTail;
 
 	//つらら
 	iciclesModel_ = IciclesModel;
@@ -89,7 +91,7 @@ void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const
 //	}
 //}
 
-void Boss::InitializeTails(const SpawnSettings& settings) { 
+void Boss::InitializeTails(const SpawnSettings& settings) {
 	bossTails_.clear();
 	tailsGroundPos_.clear();
 
@@ -107,14 +109,11 @@ void Boss::InitializeTails(const SpawnSettings& settings) {
 	std::size_t waypoint = 0;
 
 	for (int i = 0; i < count; i++) {
-
 		float remainingDistance = tailInterval;
 
 		while (remainingDistance > 0.000001f) {
-
 			// 指定された経路が残っている場合
 			if (waypoint < settings.bodyPath.size()) {
-
 				Vector3 offset = settings.bodyPath[waypoint] - pos;
 				offset.y = 0.0f;
 
@@ -130,17 +129,16 @@ void Boss::InitializeTails(const SpawnSettings& settings) {
 
 				// 次の経由地点まで進める場合
 				if (distance <= remainingDistance) {
-
 					pos += direction * distance;
 					remainingDistance -= distance;
 					waypoint++;
-				} else {
-
+				}
+				else {
 					pos += direction * remainingDistance;
 					remainingDistance = 0.0f;
 				}
-			} else {
-
+			}
+			else {
 				// 経路がない、または経路の終端
 				// 現在の方向へそのまま伸ばす
 				pos += direction * remainingDistance;
@@ -202,11 +200,9 @@ void Boss::Draw() {
 		icicle->Draw();
 	}
 
-	if (sweepingAttack == SweepingAttack::FaceTowardFanCharge && behavior_ == Behavior::kSweeping) {
-	
+	if (sweepingAttack == FaceTowardFanCharge && behavior_ == Behavior::kSweeping) {
 		attackWarning.Draw(*camera_);
 	}
-
 }
 
 void Boss::BehaviorRequest() {
@@ -217,7 +213,7 @@ void Boss::BehaviorRequest() {
 			chargTimeRate_ = 0.6f;
 		}
 
-		
+
 		switch (behavior_) {
 		case Behavior::kTrackingWalk:
 			TrackingWalkInitialize();
@@ -234,7 +230,7 @@ void Boss::BehaviorRequest() {
 			break;
 		case Behavior::kTailSlap:
 			TailSlapInitialize();
-			
+
 			break;
 
 		default:
@@ -287,7 +283,7 @@ Behavior Boss::BehaviorLottery() {
 	//尻尾叩きつけ、つらら落とし
 	candidates.push_back(Behavior::kTailSlap);
 
-	
+
 	return candidates[std::rand() % candidates.size()];
 }
 
@@ -438,7 +434,8 @@ void Boss::SweepingUpdate() {
 		FaceTowardPlayer();
 		TailsFanUpdate();
 
-		attackWarning.Update(worldTransform_.translation_, static_cast<float>(bossTails_.size()) * tailInterval, sweepingT);
+		attackWarning.Update(worldTransform_.translation_, static_cast<float>(bossTails_.size()) * tailInterval,
+		                     sweepingT);
 
 		if (sweepingT > GetChargTime(kMaxSweepingChargeTime)) {
 			sweepingStartAngle = worldTransform_.rotation_.y;
@@ -504,7 +501,6 @@ void Boss::TailsFanUpdate() {
 	}
 
 	SaveTailGroundPos();
-
 }
 
 void Boss::SweepingAttackUpdate() {
@@ -564,13 +560,12 @@ bool Boss::IsCanSweeping() {
 	return true;
 }
 
-void Boss::TailSlapInitialize() { 
-	tailSlap = TailSlap::RaiseTail;
+void Boss::TailSlapInitialize() {
+	tailSlap = RaiseTail;
 	tailSlapT = 0.0f;
 }
 
 void Boss::TailSlapUpdate() {
-
 	tailSlapT += 1.0f / 60.0f;
 
 	// 顔の向きを徐々にプレイヤーに向ける
@@ -590,13 +585,10 @@ void Boss::TailSlapUpdate() {
 	case LowerTail:
 		LowerTailUpdate();
 		break;
-
 	}
 }
 
 void Boss::RaiseTailUpdate() {
-
-	
 	float t = std::clamp(tailSlapT / GetChargTime(kMaxTailSlapChargeTime), 0.0f, 1.0f);
 
 
@@ -610,7 +602,6 @@ void Boss::RaiseTailUpdate() {
 	int index = 0;
 
 	for (std::unique_ptr<BossTail>& tail : bossTails_) {
-
 		Vector3 ordPos = tail->GetPos();
 
 		if (index < 4) {
@@ -651,13 +642,11 @@ void Boss::RaiseTailUpdate() {
 
 	if (tailSlapT > GetChargTime(kMaxTailSlapChargeTime)) {
 		tailSlapT = 0;
-		tailSlap = TailSlap::LowerTail;
+		tailSlap = LowerTail;
 	}
-
 }
 
-void Boss::LowerTailUpdate() { 
-
+void Boss::LowerTailUpdate() {
 	Vector3 ordPrevPos = worldTransform_.translation_;
 	Vector3 pos = worldTransform_.translation_;
 
@@ -670,7 +659,6 @@ void Boss::LowerTailUpdate() {
 	int lowerTailCount = static_cast<int>(bossTails_.size()) - 4;
 
 	for (std::unique_ptr<BossTail>& tail : bossTails_) {
-
 		Vector3 ordPos = tail->GetPos();
 
 		if (index < 4) {
@@ -718,19 +706,16 @@ void Boss::LowerTailUpdate() {
 	}
 
 	if (tailSlapT >= kMaxTailSlapAttackTime) {
-
 		SpawnIcicles();
 		tailSlapT = 0;
-		tailSlap = TailSlap::RaiseTail;
+		tailSlap = RaiseTail;
 		behaviorRequest_ = BehaviorLottery();
 	}
 }
 
 void Boss::SpawnIcicles() {
-
 	if (!iciclesModel_) {
 		return;
-	
 	}
 
 	playerPos = player_->GetVector3();
@@ -738,27 +723,22 @@ void Boss::SpawnIcicles() {
 	for (int i = 0; i < kIciclesCount; i++) {
 		Vector3 pos = playerPos;
 
-		pos.x += (float(rand() % 601) - 300.0f) / 100.0f;
-		pos.z += (float(rand() % 601) - 300.0f) / 100.0f;
+		pos.x += (static_cast<float>(rand() % 601) - 300.0f) / 100.0f;
+		pos.z += (static_cast<float>(rand() % 601) - 300.0f) / 100.0f;
 
 		pos.y = kIciclesSpawnHeight;
 
 		icicles_.push_back(std::make_unique<IIcicles>());
 		icicles_.back()->Initialize(iciclesModel_, camera_, pos);
-
 	}
-
 }
 
 void Boss::IciclesUpdate(float deltaTime) {
-
 	for (std::unique_ptr<IIcicles>& icicles : icicles_) {
 		icicles->Update(deltaTime);
-	
 	}
 
-	icicles_.erase(std::remove_if(icicles_.begin(), icicles_.end(), [](const std::unique_ptr<IIcicles>& icicle) { return icicle->IsDead(); }), icicles_.end());
-
+	std::erase_if(icicles_, [](const std::unique_ptr<IIcicles>& icicle) { return icicle->IsDead(); });
 }
 
 bool Boss::AddTail() {
@@ -776,13 +756,12 @@ bool Boss::AddTail() {
 	//bossTails_.back()->Initialize(tailModel_, camera_, it->pos);
 	//return true;
 
-		// 基本は頭の後ろ方向
+	// 基本は頭の後ろ方向
 	float angle = worldTransform_.rotation_.y - kPi;
 
 	Vector3 pos = worldTransform_.translation_;
 
 	if (!bossTails_.empty()) {
-
 		//pos = bossTails_.back()->GetPos();
 		pos = tailsGroundPos_.back();
 		Vector3 prevPos = worldTransform_.translation_;
@@ -816,18 +795,14 @@ bool Boss::TryEatSnow() {
 }
 
 void Boss::SaveTailGroundPos() {
-
 	tailsGroundPos_.clear();
 
-	for (auto& tail :bossTails_) {
+	for (auto& tail : bossTails_) {
 		tailsGroundPos_.push_back(tail->GetPos());
-	
 	}
-
 }
 
 void Boss::TailsTrackingUpdate() {
-
 	//// 尻尾
 	//Footprint footprint;
 	//footprint.pos = worldTransform_.translation_;
@@ -852,7 +827,7 @@ void Boss::TailsTrackingUpdate() {
 	//	tail->Update();
 	//}
 
-		// 一つ前の座標
+	// 一つ前の座標
 	Vector3 prevPos = worldTransform_.translation_;
 
 	// 頭の後ろ方向
@@ -861,7 +836,6 @@ void Boss::TailsTrackingUpdate() {
 	std::size_t index = 0;
 
 	for (std::unique_ptr<BossTail>& tail : bossTails_) {
-
 		Vector3 ordPos = tailsGroundPos_[index];
 
 		// 一つ前から自分への方向
@@ -976,13 +950,12 @@ void Boss::ApplyVisual() {
 	worldTransform_.TransferMatrix();
 }
 
-float Boss::GetWalkSpeed() { 
+float Boss::GetWalkSpeed() {
 	float re;
 	re = kMaxWalkSpeed;
 
 	if (IsBerserk()) {
 		re *= 1.5f;
-	
 	}
 
 	return re;
@@ -993,17 +966,14 @@ int Boss::IsBerserk() {
 
 	if (hp_ <= kMaxHp / 2) {
 		re = true;
-	
 	}
-	
-	
-	return re; 
+
+
+	return re;
 }
 
 float Boss::GetChargTime(float baseTime) {
-
-
-	return baseTime * chargTimeRate_; 
+	return baseTime * chargTimeRate_;
 }
 
 const Vector3 Boss::GetMouthPos() {

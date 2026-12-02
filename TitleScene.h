@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <array>
 #include <chrono>
@@ -24,6 +24,7 @@ public:
 
 	// デスフラグのgetter
 	bool IsFinished() const { return finished_; }
+	bool IsSkip() const { return skip_; }
 	bool titleScene = true;
 	bool GetTitleScene() const { return titleScene; }
 	void GenerateFloor();
@@ -32,12 +33,14 @@ public:
 private:
 	static constexpr float kBossUpdateStep = 1.0f / 60.0f;
 	static constexpr float kPhysicsStep = 1.0f / 120.0f;
+
 	struct SnowInteractionSettings {
 		// ドラッグの移動距離から加える速度（移動1単位あたり）と速度の上限。
 		float dragVelocityPerDistance = 1.0f;
 		float maxSnowSpeed = 20.0f;
 		float despawnY = -5.0f;
 	};
+
 	struct SnowEffectSettings {
 		int particleCount = 12;
 		float particleSize = 0.06f;
@@ -47,8 +50,10 @@ private:
 		float createSpeed = 1.5f;
 		float eatSpeed = 3.0f;
 	};
+
 	//終了フラグ
 	bool finished_ = false;
+	bool skip_ = false;
 	Camera camera_{};
 	MapChipField mapChipField_;
 	std::unique_ptr<Model> bossModel_;
