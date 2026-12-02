@@ -1,4 +1,4 @@
-﻿#include "TitleScene.h"
+#include "TitleScene.h"
 
 #include <algorithm>
 #include <array>
@@ -137,6 +137,9 @@ void TitleScene::Update() {
 	if (Input::GetInstance()->PushKey(DIK_SPACE)) {
 		finished_ = true;
 		titleScene = false;
+	}
+	if (Input::GetInstance()->PushKey(DIK_R)) {
+		skip_ = true;
 	}
 }
 

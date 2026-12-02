@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 #include "Boss.h"
-#include  "CameraController.h"
+#include "CameraController.h"
 #include "Effects.h"
 #include "GameMath.h"
 #include "Player.h"
@@ -309,19 +309,19 @@ void GameScene::InitializeSounds() {
 	// ここにWAVのパスを記入すると、対応する場面で再生する。空欄なら無音。
 	// Resources内を基準にする。例: "Audio/bgm.wav" または "Resources/Audio/bgm.wav"。
 	// 3番目は音量、4番目はループ。素材の割り当ては、この一覧だけで変更できる。
-	LoadSceneSound(SoundId::kBgm,           "", 0.5f, true); // 本編BGM
-	LoadSceneSound(SoundId::kSnowCreate,    "", 1.0f);       // 雪玉を作る
-	LoadSceneSound(SoundId::kSnowKick,      "", 1.0f);       // 雪玉を蹴る
-	LoadSceneSound(SoundId::kSnowMaxSize,   "", 1.0f);       // 雪玉が最大サイズになる
-	LoadSceneSound(SoundId::kSnowPlayerHit, "", 1.0f);       // プレイヤーと雪玉が衝突
-	LoadSceneSound(SoundId::kSnowHit,       "", 1.0f);       // 雪玉同士が衝突
-	LoadSceneSound(SoundId::kSnowWallHit,   "", 1.0f);       // 雪玉が壁に衝突
-	LoadSceneSound(SoundId::kSnowBreak,     "", 1.0f);       // ボスに当たって雪玉が砕ける
-	LoadSceneSound(SoundId::kBossEat,       "", 1.0f);       // ボスが雪玉を食べる
-	LoadSceneSound(SoundId::kPlayerDamage,  "", 1.0f);       // プレイヤーのHPが減る
-	LoadSceneSound(SoundId::kBossDamage,    "", 1.0f);       // ボスのHPが減る（頭と胴体の自己衝突）
-	LoadSceneSound(SoundId::kBossDefeat,    "", 1.0f);       // ボス撃破
-	LoadSceneSound(SoundId::kPlayerDefeat,  "", 1.0f);       // プレイヤー死亡
+	LoadSceneSound(SoundId::kBgm, "", 0.5f, true); // 本編BGM
+	LoadSceneSound(SoundId::kSnowCreate, "", 1.0f); // 雪玉を作る
+	LoadSceneSound(SoundId::kSnowKick, "", 1.0f); // 雪玉を蹴る
+	LoadSceneSound(SoundId::kSnowMaxSize, "", 1.0f); // 雪玉が最大サイズになる
+	LoadSceneSound(SoundId::kSnowPlayerHit, "", 1.0f); // プレイヤーと雪玉が衝突
+	LoadSceneSound(SoundId::kSnowHit, "", 1.0f); // 雪玉同士が衝突
+	LoadSceneSound(SoundId::kSnowWallHit, "", 1.0f); // 雪玉が壁に衝突
+	LoadSceneSound(SoundId::kSnowBreak, "", 1.0f); // ボスに当たって雪玉が砕ける
+	LoadSceneSound(SoundId::kBossEat, "", 1.0f); // ボスが雪玉を食べる
+	LoadSceneSound(SoundId::kPlayerDamage, "", 1.0f); // プレイヤーのHPが減る
+	LoadSceneSound(SoundId::kBossDamage, "", 1.0f); // ボスのHPが減る（頭と胴体の自己衝突）
+	LoadSceneSound(SoundId::kBossDefeat, "", 1.0f); // ボス撃破
+	LoadSceneSound(SoundId::kPlayerDefeat, "", 1.0f); // プレイヤー死亡
 	PlaySceneSound(SoundId::kBgm);
 }
 
@@ -340,7 +340,8 @@ void GameScene::LoadSceneSound(SoundId id, const std::string& path, float volume
 	// 日本語のファイル名もUTF-8として扱い、存在しないファイルをエンジンへ渡さない。
 	const std::filesystem::path filePath(std::u8string(relativePath.begin(), relativePath.end()));
 	std::error_code error;
-	if (filePath.is_absolute() || !std::filesystem::is_regular_file(std::filesystem::path("Resources") / filePath, error)) {
+	if (filePath.is_absolute() || !std::filesystem::is_regular_file(std::filesystem::path("Resources") / filePath,
+	                                                                error)) {
 		const std::wstring message = L"[GameScene] 音声ファイルが見つかりません: " + filePath.wstring() + L"\n";
 		OutputDebugStringW(message.c_str());
 		return;
@@ -773,7 +774,7 @@ void GameScene::CheckAllCollisions() {
 	int contactDamage = 0;
 
 	if (IsCollisionBallToBall(playerPosition, playerRadius,
-	    contactPosition, boss_->GetHeadBodyRadius())) {
+	                          contactPosition, boss_->GetHeadBodyRadius())) {
 		contactDamage = playerHeadContactDamage_;
 	}
 	else {
@@ -790,11 +791,10 @@ void GameScene::CheckAllCollisions() {
 	//つららとプレイヤーとの接触でダメージ
 
 	for (std::size_t index = 0; index < boss_->GetIciclesCount(); ++index) {
-		if (IsCollisionBallToAABB(playerPosition, playerRadius, boss_->GetIciclesPos(index), boss_->GetIciclesHalfSize(index))) {
+		if (IsCollisionBallToAABB(playerPosition, playerRadius, boss_->GetIciclesPos(index),
+		                          boss_->GetIciclesHalfSize(index))) {
 			contactDamage = playerTailContactDamage_;
-		
 		}
-
 	}
 
 	//ノックバック演出
@@ -814,8 +814,6 @@ void GameScene::CheckAllCollisions() {
 		SpawnBossEffect(playerPosition, Normalize(knockback), playerRadius,
 		                {1.0f, 0.55f, 0.3f, 1.0f}, 16, 3.0f);
 	}
-
-
 
 
 	// ダメージの有無（無敵時間中を含む）に関わらず、頭・口・胴体の中へは入れない。
@@ -1021,5 +1019,6 @@ void GameScene::UpdateLighting() {
 	snowModel_->SetLightGroup(playerLightGroup_.get());
 	bossModel_->SetLightGroup(playerLightGroup_.get());
 	bossTailModel_->SetLightGroup(playerLightGroup_.get());
+	iciclesModel_->SetLightGroup(playerLightGroup_.get());
 	playerLightGroup_->Update();
 }

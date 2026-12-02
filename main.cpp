@@ -128,6 +128,18 @@ void ChangeScene() {
 			tutorialScene = new TutorialScene;
 			tutorialScene->Initialize();
 		}
+		if (titleScene->IsSkip()) {
+			// シーン変更
+			scene = Scene::kGame;
+
+			// 旧シーンの開放
+			delete titleScene;
+			titleScene = nullptr;
+
+			// 新シーンの生成と初期化
+			titleScene = new TitleScene;
+			titleScene->Initialize();
+		}
 		break;
 
 	case Scene::kTuto:
