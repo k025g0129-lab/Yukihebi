@@ -271,10 +271,10 @@ Behavior Boss::BehaviorLottery() {
 	std::vector<Behavior> candidates;
 
 	//追従
-	//candidates.push_back(Behavior::kTrackingWalk);
+	candidates.push_back(Behavior::kTrackingWalk);
 
 	//突撃
-	//candidates.push_back(Behavior::kRush);
+	candidates.push_back(Behavior::kRush);
 
 	//薙ぎ払い
 	if (IsCanSweeping()) {
