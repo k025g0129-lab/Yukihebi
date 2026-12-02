@@ -140,6 +140,7 @@ void TitleScene::Update() {
 	}
 	if (Input::GetInstance()->PushKey(DIK_R)) {
 		skip_ = true;
+		titleScene = false;
 	}
 }
 
@@ -151,7 +152,7 @@ bool TitleScene::TryGetMouseFloorPosition(const Vector2& mousePosition, Vector3&
 	const float width = static_cast<float>(clientRect.right - clientRect.left);
 	const float height = static_cast<float>(clientRect.bottom - clientRect.top);
 	if (width <= 0.0f || height <= 0.0f || mousePosition.x < 0.0f || mousePosition.x >= width ||
-	    mousePosition.y < 0.0f || mousePosition.y >= height) {
+		mousePosition.y < 0.0f || mousePosition.y >= height) {
 		return false;
 	}
 
@@ -162,7 +163,7 @@ bool TitleScene::TryGetMouseFloorPosition(const Vector2& mousePosition, Vector3&
 		1.0f
 	};
 	const Matrix4x4 rotation = MakeRotateXMatrix(camera_.rotation_.x) *
-	    MakeRotateYMatrix(camera_.rotation_.y) * MakeRotateZMatrix(camera_.rotation_.z);
+		MakeRotateYMatrix(camera_.rotation_.y) * MakeRotateZMatrix(camera_.rotation_.z);
 	const Vector3 direction = RotateVector(localDirection, rotation);
 	if (std::abs(direction.y) < 0.00001f) {
 		return false;
@@ -209,7 +210,7 @@ void TitleScene::ApplySnowDrag() {
 				Vector3 placementOrigin = draggedSnow_->GetPos();
 				placementOrigin.z -= draggedSnow_->GetRadius() + snowSettings_.placementGap;
 				draggedSnow_->UpdateHeld(placementOrigin, {}, 0.0f, 0.0f,
-				    MapChipField::kTopDownFloorTop, 0.0f, &mapChipField_);
+				                         MapChipField::kTopDownFloorTop, 0.0f, &mapChipField_);
 			}
 		}
 	}
@@ -229,7 +230,7 @@ void TitleScene::SpawnMaxSnow() {
 	const float halfDepth = mapChipField_.GetLoadedBlockVirtical() * MapChipField::kBlockHeight * 0.5f;
 	// 玉全体が床の範囲に収まる場所だけに置く。範囲外クリックを端へ補正しない。
 	if (std::abs(position.x) + settings.maxRadius > halfWidth ||
-	    std::abs(position.z) + settings.maxRadius > halfDepth) {
+		std::abs(position.z) + settings.maxRadius > halfDepth) {
 		return;
 	}
 	const auto column = static_cast<uint32_t>(std::floor((position.x + halfWidth) / MapChipField::kBlockWindth));
@@ -292,7 +293,7 @@ void TitleScene::UpdateSnowPhysics(float deltaTime) {
 			Vector3 placementOrigin = snow->GetPos();
 			placementOrigin.z -= snow->GetRadius() + snowSettings_.placementGap;
 			snow->UpdateHeld(placementOrigin, {}, 0.0f, 0.0f,
-			    MapChipField::kTopDownFloorTop, 0.0f, &mapChipField_);
+			                 MapChipField::kTopDownFloorTop, 0.0f, &mapChipField_);
 		}
 	}
 }
@@ -304,12 +305,12 @@ void TitleScene::CheckBossSnowCollisions() {
 		const float radius = snow.GetRadius();
 		const Vector3 mouthPosition = boss_->GetMouthPos();
 		const bool atMouth = IsCollisionBallToBall(position, radius,
-		    mouthPosition, boss_->GetMouthRadius()) != 0;
+		                                           mouthPosition, boss_->GetMouthRadius()) != 0;
 		// 本体・尻尾より口を優先し、食べられたときだけ雪玉を消して節を増やす。
 		if (atMouth && snow.IsSizeMax() && boss_->TryEatSnow()) {
 			SpawnSnowParticles(mouthPosition, {1.0f, 0.85f, 0.45f, 1.0f}, snowEffectSettings_.eatSpeed);
 			SpawnSnowParticles(boss_->GetTailPos(boss_->GetTailCount() - 1),
-			    {0.75f, 0.93f, 1.0f, 1.0f}, snowEffectSettings_.eatSpeed);
+			                   {0.75f, 0.93f, 1.0f, 1.0f}, snowEffectSettings_.eatSpeed);
 			boss_->RequestPulse(0.25f, 0.25f);
 			cameraController_.RequestShake(0.3f, 8.0f);
 			if (draggedSnow_ == &snow) {
@@ -320,10 +321,10 @@ void TitleScene::CheckBossSnowCollisions() {
 		}
 
 		bool bodyHit = IsCollisionBallToBall(position, radius,
-		    boss_->GetWorldTransform().translation_, boss_->GetHeadBodyRadius()) != 0;
+		                                     boss_->GetWorldTransform().translation_, boss_->GetHeadBodyRadius()) != 0;
 		for (std::size_t index = 0; index < boss_->GetTailCount() && !bodyHit; ++index) {
 			bodyHit = IsCollisionBallToBall(position, radius,
-			    boss_->GetTailPos(index), boss_->GetTailRadius()) != 0;
+			                                boss_->GetTailPos(index), boss_->GetTailRadius()) != 0;
 		}
 		if (bodyHit || atMouth) {
 			// 本編と同じく、口以外への直撃は雪玉が砕ける。BossのHPは減らさない。
@@ -351,16 +352,18 @@ void TitleScene::ShowSnowEffects() {
 		}
 		const bool created = event.type == Snow::EffectType::kCreate;
 		SpawnSnowParticles(event.position,
-		    created ? Vector4{1.0f, 1.0f, 1.0f, 1.0f} : Vector4{0.75f, 0.93f, 1.0f, 1.0f},
-		    created ? snowEffectSettings_.createSpeed : event.impactSpeed);
+		                   created ? Vector4{1.0f, 1.0f, 1.0f, 1.0f} : Vector4{0.75f, 0.93f, 1.0f, 1.0f},
+		                   created ? snowEffectSettings_.createSpeed : event.impactSpeed);
 	}
 }
 
 void TitleScene::SpawnSnowParticles(const Vector3& position, const Vector4& color, float speed) {
 	for (int index = 0; index < snowEffectSettings_.particleCount; ++index) {
-		if (!effects_->Spawn({position, Random::Direction() * speed, color,
-		    snowEffectSettings_.particleSize, snowEffectSettings_.lifeTime,
-		    snowEffectSettings_.gravity, snowEffectSettings_.drag})) {
+		if (!effects_->Spawn({
+			position, Random::Direction() * speed, color,
+			snowEffectSettings_.particleSize, snowEffectSettings_.lifeTime,
+			snowEffectSettings_.gravity, snowEffectSettings_.drag
+		})) {
 			break;
 		}
 	}

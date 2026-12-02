@@ -33,8 +33,8 @@ enum class Scene {
 Ranking ranking_{};
 // ランキングの送り先。ゴルフのゲーム（"golf"）と記録が混ざらないよう、このゲーム用のIDにする。
 // 値はクリア時間のミリ秒。
-constexpr const char* kRankingGameId = "snowball";
-constexpr const char* kRankingStageId = "boss_clear_ms";
+constexpr auto kRankingGameId = "snowball";
+constexpr auto kRankingStageId = "boss_clear_ms";
 //現在のシーン(型)
 auto scene = Scene::kUnknown;
 
@@ -137,8 +137,8 @@ void ChangeScene() {
 			titleScene = nullptr;
 
 			// 新シーンの生成と初期化
-			titleScene = new TitleScene;
-			titleScene->Initialize();
+			gameScene = new GameScene;
+			gameScene->Initialize();
 		}
 		break;
 
