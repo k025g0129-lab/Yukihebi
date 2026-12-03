@@ -1,4 +1,4 @@
-#include "GameScene.h"
+﻿#include "GameScene.h"
 
 #include <algorithm>
 #include <cmath>
@@ -282,6 +282,7 @@ void GameScene::Initialize() {
 	boss_ = new Boss();
 	boss_->Initialize(bossModel_, bossTailModel_, iciclesModel_, &camera_, player_);
 	previousBossHp_ = boss_->GetHp();
+	healthHud_.Initialize(player_->GetMaxHp());
 	bossFrameSpeed_ = 0.0f;
 	snowBuildParticleTimer_ = 0.0f;
 	cameraController_ = new CameraController();
@@ -380,23 +381,6 @@ void GameScene::StopSounds() {
 }
 
 void GameScene::Update() {
-	if (input->TriggerKey(DIK_F1)) {
-		firstPerson = !firstPerson;
-		if (firstPerson) {
-			cameraController_->targetOffset_ = {0.0f, 0.0f, 0.0f};
-			Vector3 playerRotate = player_->GetRotate();
-			cameraController_->SetRotation_({playerRotate.x, playerRotate.y, playerRotate.z});
-		}
-		else {
-			cameraController_->targetOffset_ = {0.0f, 20.0f, -3.0f};
-			cameraController_->SetRotation_({1.4835298641952f, 0.0f, 0.0f});
-		}
-	}
-	if (firstPerson) {
-		Vector3 playerRotate = player_->GetRotate();
-		cameraController_->SetRotation_({playerRotate.x, playerRotate.y, playerRotate.z});
-	}
-
 	const auto now = std::chrono::steady_clock::now();
 	const float elapsed = +std::chrono::duration<float>(now - previousTime_).count();
 	previousTime_ = now;
@@ -751,14 +735,8 @@ void GameScene::Draw() {
 	effects_->Draw(camera_);
 
 	Model::PostDraw();
-	DebugText::GetInstance()->Print(
-		"HP " + std::to_string(player_->GetHp()) + "/" + std::to_string(player_->GetMaxHp()), 16.0f, 16.0f);
-	DebugText::GetInstance()->Print(
-		"BOSS " + std::to_string(boss_->GetHp()) + "/" + std::to_string(boss_->GetMaxHp()), 16.0f, 64.0f);
-	DebugText::GetInstance()->Print("WASD MOVE  SPACE ROLL/RELEASE  E KICK", 16.0f, 40.0f);
-	DebugText::GetInstance()->Print("Time" + std::to_string(clearTime), 16.0f, 100.0f);
 	Sprite::PreDraw();
-	DebugText::GetInstance()->DrawAll();
+	healthHud_.Draw(player_->GetHp(), player_->GetMaxHp(), boss_->GetHp(), boss_->GetMaxHp(), clearTime);
 	Sprite::PostDraw();
 }
 

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <KamataEngine.h>
 #include <array>
 #include <chrono>
@@ -9,6 +9,7 @@
 #include "MapChipField.h"
 #include "IIcicles.h"
 #include "Snow.h"
+#include "HealthHud.h"
 using namespace KamataEngine;
 
 class Player;
@@ -180,4 +181,5 @@ private:
 	void InitializeDirectionalLight();
 	void UpdateLighting();
 	bool firstPerson = false;
+	HealthHud healthHud_;
 };

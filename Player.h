@@ -85,6 +85,7 @@ private:
 	Model* model_ = nullptr; // プレイヤーのモデルを保持する
 	Model* snowModel_ = nullptr; // 雪玉のモデルを保持する
 	float moveSpeed_ = 6.0f; // 毎秒の最高移動速度
+	float dashMoveSpeed_ = 12.0f; // 毎秒の最高移動速度（ダッシュ時）
 	float moveAcceleration_ = 30.0f; // 毎秒の水平加速度
 	float moveDeceleration_ = 36.0f; // 入力を離したときの減速度
 	float turnSpeed_ = ToRadian(360.0f); // 毎秒の最大回転角
