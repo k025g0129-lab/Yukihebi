@@ -13,6 +13,7 @@ void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const
 void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player,
                       const SpawnSettings& settings) {
 	behavior_ = Behavior::kTrackingWalk;
+	preBehavior_ = Behavior::kTrackingWalk;
 	behaviorRequest_ = Behavior::kUnknown;
 	movementMode_ = settings.movementMode;
 	trackingWalkT = 0.0f;
@@ -238,6 +239,7 @@ void Boss::BehaviorRequest() {
 		}
 
 		behaviorRequest_ = Behavior::kUnknown;
+		preBehavior_ = behavior_;
 	}
 }
 
@@ -268,27 +270,42 @@ void Boss::BehaviorUpdate() {
 
 Behavior Boss::BehaviorLottery() {
 
-	std::vector<Behavior> candidates;
+	candidates.clear();	
 
 	//追従
-	candidates.push_back(Behavior::kTrackingWalk);
+	PreBehaviorGatya(Behavior::kTrackingWalk);
 
 	//突撃
-	candidates.push_back(Behavior::kRush);
+	//PreBehaviorGatya(Behavior::kRush);
+
 
 	//薙ぎ払い
 	if (IsCanSweeping()) {
-		candidates.push_back(Behavior::kSweeping);
+		//PreBehaviorGatya(Behavior::kSweeping);
+
 	}
 
 	//尻尾叩きつけ、つらら落とし
 	if (IsCanTailSlap()) {
-	candidates.push_back(Behavior::kTailSlap);
+		//PreBehaviorGatya(Behavior::kTailSlap);
+
 	}
 
 
 
 	return candidates[std::rand() % candidates.size()];
+}
+
+void Boss::PreBehaviorGatya(Behavior behavior) {
+	if (preBehavior_ != behavior) {
+		for (int i = 0; i < 3; i++) {
+			candidates.push_back(behavior);
+		}
+
+	} else {
+		candidates.push_back(behavior);
+	}
+
 }
 
 void Boss::FaceTowardPlayer() {
@@ -337,6 +354,52 @@ void Boss::FaceTowardPlayer() {
 	worldTransform_.rotation_.y += turnAngle;
 }
 
+void Boss::MeanderingFaceTowardPlayer(float meanderingAngle) {
+	// 顔をプレイヤーの方向に徐々に向けさせる
+	if (player_ == nullptr) {
+		const Vector2 mouse = Input::GetInstance()->GetMousePosition();
+
+		// 画面座標から、カメラを基準とした方向を求める。
+		const float x = (mouse.x / WinApp::kWindowWidth * 2.0f - 1.0f) / camera_->matProjection.m[0][0];
+
+		const float y = (1.0f - mouse.y / WinApp::kWindowHeight * 2.0f) / camera_->matProjection.m[1][1];
+
+		// カメラの傾きを反映する。
+		const float angle = camera_->rotation_.x;
+		const float directionY = y * std::cos(angle) - std::sin(angle);
+		const float directionZ = y * std::sin(angle) + std::cos(angle);
+
+		if (std::abs(directionY) < 0.00001f) {
+			return;
+		}
+
+		// ボスと同じ高さになる位置を求める。
+		const float targetY = worldTransform_.translation_.y;
+		const float distance = (targetY - camera_->translation_.y) / directionY;
+
+		playerPos = {camera_->translation_.x + x * distance, targetY, camera_->translation_.z + directionZ * distance};
+	} else {
+		playerPos = player_->GetVector3();
+	}
+
+	float turnAngle = 0.0f;
+
+	float dx = playerPos.x - worldTransform_.translation_.x;
+	float dz = playerPos.z - worldTransform_.translation_.z;
+
+	if (dx * dx + dz * dz <= 0.01f) {
+		return;
+	}
+
+	float targetAngle = std::atan2(dx, dz) + meanderingAngle;
+	turnAngle = targetAngle - worldTransform_.rotation_.y;
+	turnAngle = std::atan2(std::sinf(turnAngle), std::cosf(turnAngle));
+	turnAngle = std::clamp(turnAngle, -kMaxTurnAngle, kMaxTurnAngle);
+
+	worldTransform_.rotation_.y += turnAngle;
+
+}
+
 
 void Boss::NotFaceTowardPlayer() {
 	// 顔をプレイヤーの逆方向に徐々に向けさせる
@@ -365,7 +428,9 @@ void Boss::TrackingWalkInitialize() {
 
 void Boss::TrackingWalkUpdate() {
 	trackingWalkT += 1.0f / 60.0f;
-	UpdateFollowing();
+	//UpdateFollowing();
+	UpdateMeanderingFollowing();
+	
 	if (trackingWalkT >= kMaxTrackingWalkTime) {
 		behaviorRequest_ = BehaviorLottery();
 	}
@@ -381,6 +446,23 @@ void Boss::UpdateFollowing() {
 
 	//尻尾
 	TailsTrackingUpdate();
+}
+
+void Boss::UpdateMeanderingFollowing() {
+
+	float meanderingAngle = std::sin(trackingWalkT * 2.0f * float(kPi) / kMeanderingTime) * kMeanderingAngle;
+
+
+	//プレイヤーに向けて蛇行
+	MeanderingFaceTowardPlayer(meanderingAngle);
+
+	// その方向に移動
+	worldTransform_.translation_.x += std::sinf(worldTransform_.rotation_.y) * GetWalkSpeed();
+	worldTransform_.translation_.z += std::cosf(worldTransform_.rotation_.y) * GetWalkSpeed();
+
+	// 尻尾
+	TailsTrackingUpdate();
+
 }
 
 void Boss::RushInitialize() {

@@ -22,6 +22,8 @@
     <ClCompile Include="Ranking.cpp" />
     <ClCompile Include="Ease.cpp" />
     <ClCompile Include="IIcicles.cpp" />
+    <ClCompile Include="BitmapFont.cpp" />
+    <ClCompile Include="HealthHud.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BossTail.h" />
@@ -45,5 +47,9 @@
     <ClInclude Include="Boss.h" />
     <ClInclude Include="Ease.h" />
     <ClInclude Include="IIcicles.h" />
+    <ClInclude Include="BitmapFont.h" />
+    <ClInclude Include="HealthHud.h" />
+    <ClInclude Include="UiStyle.h" />
+    <ClInclude Include="UiPanel.h" />
   </ItemGroup>
 </Project>

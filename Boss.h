@@ -77,9 +77,11 @@ public:
 	void BehaviorRequest();
 	void BehaviorUpdate();
 	Behavior BehaviorLottery();
+	void PreBehaviorGatya(Behavior behavior);
 
 	//追従
 	void FaceTowardPlayer();
+	void MeanderingFaceTowardPlayer(float meanderingAngle);
 	void NotFaceTowardPlayer();
 	void TrackingWalkInitialize();
 	void TrackingWalkUpdate();
@@ -152,6 +154,7 @@ private:
 	//void InitializeFootprints(const std::vector<Vector3>& bodyPath);
 	void InitializeTails(const SpawnSettings& settings);
 	void UpdateFollowing();
+	void UpdateMeanderingFollowing();
 	void CheckSelfCollision();
 	// フラッシュと膨らみを色と行列へ反映する。
 	void ApplyVisual();
@@ -164,9 +167,11 @@ private:
 	//状態
 	Behavior behavior_;
 	Behavior behaviorRequest_;
+	Behavior preBehavior_;
 	MovementMode movementMode_ = MovementMode::kCombat;
 	TitleScene* titleScene_ = nullptr;
 	Vector3 playerPos;
+	std::vector<Behavior> candidates;
 
 	//基本変数設定
 	const Camera* camera_ = nullptr;
@@ -203,6 +208,8 @@ private:
 	// 追跡・突進の値
 	static constexpr float kMaxWalkSpeed = 0.03f;
 	static constexpr float kMaxTurnAngle = 0.05f;
+	static constexpr float kMeanderingAngle = float(kPi) / 3.0f;
+	static constexpr float kMeanderingTime = 5.00f;
 	static constexpr float kMaxFaceTowardChargeTime = 5.0f;
 	static constexpr float kMaxRushChargeTime = 1.0f;
 	static constexpr float kMaxTrackingWalkTime = 10.0f;
