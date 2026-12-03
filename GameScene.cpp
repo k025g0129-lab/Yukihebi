@@ -416,31 +416,41 @@ void GameScene::StopBossAttackSounds() {
 }
 
 void GameScene::ProcessBossSoundEvents() {
+	// Bossの既存通知を音と光で共有し、攻撃準備の開始・終了を同じタイミングにそろえる。
 	std::vector<Boss::SoundEvent> events;
 	boss_->DrainSoundEvents(events);
 	for (Boss::SoundEvent event : events) {
 		switch (event) {
 		case Boss::SoundEvent::kRushCharge:
+			bossChargeLight_ = BossChargeLight::kHead;
+			bossChargeSeconds_ = 0.0f;
 			StopBossAttackSounds();
 			PlaySceneSound(SoundId::kBossRushCharge);
 			break;
 		case Boss::SoundEvent::kRushStart:
+			bossChargeLight_ = BossChargeLight::kNone;
 			StopSceneSound(SoundId::kBossRushCharge);
 			PlaySceneSound(SoundId::kBossRush);
 			break;
 		case Boss::SoundEvent::kSweepCharge:
+			bossChargeLight_ = BossChargeLight::kHead;
+			bossChargeSeconds_ = 0.0f;
 			StopBossAttackSounds();
 			PlaySceneSound(SoundId::kBossSweepCharge);
 			break;
 		case Boss::SoundEvent::kSweepStart:
+			bossChargeLight_ = BossChargeLight::kNone;
 			StopSceneSound(SoundId::kBossSweepCharge);
 			PlaySceneSound(SoundId::kBossSweep);
 			break;
 		case Boss::SoundEvent::kTailSlapCharge:
+			bossChargeLight_ = BossChargeLight::kTail;
+			bossChargeSeconds_ = 0.0f;
 			StopBossAttackSounds();
 			PlaySceneSound(SoundId::kBossTailSlapCharge);
 			break;
 		case Boss::SoundEvent::kTailSlapSwing:
+			bossChargeLight_ = BossChargeLight::kNone;
 			StopSceneSound(SoundId::kBossTailSlapCharge);
 			PlaySceneSound(SoundId::kBossTailSlapSwing);
 			break;
@@ -455,6 +465,7 @@ void GameScene::ProcessBossSoundEvents() {
 			PlaySceneSound(SoundId::kBossIcicleImpact);
 			break;
 		case Boss::SoundEvent::kAttackEnd:
+			bossChargeLight_ = BossChargeLight::kNone;
 			StopBossAttackSounds();
 			break;
 		}
@@ -481,6 +492,7 @@ void GameScene::Update() {
 		cameraController_->UpdateShakeOnly(cameraController_->GetFollowPosition());
 		return;
 	}
+	UpdateLightEffects(deltaTime);
 	if (ending_ != Ending::kNone) {
 		UpdateEnding(deltaTime);
 		return;
@@ -494,7 +506,6 @@ void GameScene::Update() {
 		// ループ設定なら終了時に止め、単発設定なら短いダッシュでも最後まで鳴らす。
 		StopSceneSound(SoundId::kPlayerDash);
 	}
-	UpdateLighting();
 	// 雪玉を転がしている間、移動した雪玉の周囲に小さな雪粒を出す。
 	snowBuildParticleTimer_ -= deltaTime;
 	for (const Snow& snow : player_->GetSnows()) {
@@ -583,6 +594,7 @@ void GameScene::StartBossDefeat() {
 	boss_->RequestDamageFlash();
 	bossHidden_ = true;
 	SpawnExplosion(*effects_, headPosition, {1.0f, 0.5f, 0.25f, 1.0f}, 2.5f);
+	SpawnLightFlash(headPosition, tailBreakLight_);
 	PlaySceneSound(SoundId::kBossHeadBreak);
 	SpawnRing(*effects_, headPosition, {1.0f, 1.0f, 1.0f, 1.0f}, 36, 14.0f, 0.1f, 0.5f, 5.0f);
 	RequestFixedFeedback(bossFeedbackSettings_.defeatHitStopSeconds, bossFeedbackSettings_.defeatShakeAmplitude,
@@ -618,6 +630,7 @@ void GameScene::UpdateEnding(float deltaTime) {
 		while (defeatChainIndex_ < defeatChain_.size() &&
 			endingTimer_ >= interval * static_cast<float>(defeatChainIndex_)) {
 			SpawnExplosion(*effects_, defeatChain_[defeatChainIndex_], {1.0f, 0.65f, 0.3f, 1.0f}, 1.0f);
+			SpawnLightFlash(defeatChain_[defeatChainIndex_], tailBreakLight_);
 			// 撃破が始まったときではなく、この節が実際に壊れた瞬間に鳴らす。
 			PlaySceneSound(SoundId::kBossDefeatTailBreak);
 			cameraController_->RequestShake(0.3f, 8.0f);
@@ -643,6 +656,7 @@ void GameScene::SpawnTailCutEffects(const std::vector<Vector3>& positions) {
 		// 当たった節（先頭）を大きく、後ろの節は小さく爆ぜさせる。
 		const float scale = index == 0 ? 1.2f : 0.6f;
 		SpawnExplosion(*effects_, positions[index], {1.0f, 0.7f, 0.4f, 1.0f}, scale);
+		SpawnLightFlash(positions[index], tailBreakLight_);
 		PlaySceneSound(SoundId::kBossTailBreak);
 	}
 }
@@ -683,6 +697,7 @@ void GameScene::ProcessBossDamage(const Vector3& hitPosition) {
 		return;
 	}
 	previousBossHp_ = boss_->GetHp();
+	SpawnLightFlash(hitPosition, bossHitLight_);
 	// 当たった位置の閃光、全方向への火花、地面に広がる衝撃波。
 	PlaySceneSound(SoundId::kBossDamage);
 	SpawnFlash(*effects_, hitPosition, {1.0f, 1.0f, 1.0f, 1.0f}, 0.2f, 0.1f);
@@ -778,6 +793,7 @@ void GameScene::RequestSnowEffectFeedback(const Snow::EffectEvent& event) {
 		break;
 	case Snow::EffectType::kMaxSize:
 		PlaySceneSound(SoundId::kSnowMaxSize);
+		SpawnLightFlash(event.position, maxSnowLight_);
 		stopSeconds = snowEffectFeedbackSettings_.maxSizeHitStopSeconds;
 		shakeAmplitude = snowEffectFeedbackSettings_.maxSizeShakeAmplitude;
 		break;
@@ -812,6 +828,8 @@ void GameScene::RequestSnowEffectFeedback(const Snow::EffectEvent& event) {
 
 
 void GameScene::Draw() {
+	// 衝突や撃破で生まれた光も、途中のreturnに左右されず同じフレームで反映する。
+	UpdateLighting();
 	Model::PreDraw();
 	for (size_t row = 0; row < worldTransformBlocks_.size(); ++row) {
 		for (size_t column = 0; column < worldTransformBlocks_[row].size(); ++column) {
@@ -901,7 +919,7 @@ void GameScene::CheckAllCollisions() {
 	constexpr int kPushOutIterations = 3;
 	for (int iteration = 0; iteration < kPushOutIterations; ++iteration) {
 		bool pushed = player_->PushOutFromSphere(bossTransform.translation_, boss_->GetHeadBodyRadius());
-		pushed = player_->PushOutFromSphere(boss_->GetMouthPos(), boss_->GetMouthRadius()) || pushed;
+		//pushed = player_->PushOutFromSphere(boss_->GetMouthPos(), boss_->GetMouthRadius()) || pushed;
 		for (std::size_t index = 0; index < boss_->GetTailCount(); ++index) {
 			pushed = player_->PushOutFromSphere(boss_->GetTailPos(index), boss_->GetTailRadius()) || pushed;
 		}
@@ -959,6 +977,8 @@ void GameScene::CheckAllCollisions() {
 		}
 		const Vector3 normal = Normalize(snowPosition - bodyPosition);
 		const Vector3 snowContactPosition = snowPosition - normal * snowRadius;
+		// HPが減らない命中でも、雪玉が本体・尻尾に当たった手応えを周囲の光で見せる。
+		SpawnLightFlash(snowContactPosition, bossHitLight_);
 		PlaySceneSound(SoundId::kSnowBreak);
 		// 大きい雪玉ほど、粒の数・大きさ・速さを増やして盛大に砕く。
 		const float sizeRatio = std::clamp(snowRadius / (std::max)(it->GetMaxRadius(), 0.001f), 0.0f, 1.0f);
@@ -1048,7 +1068,7 @@ void GameScene::InitializePlayerLighting() {
 	playerLightGroup_->SetAmbientColor({0.5f, 0.5f, 0.5f});
 	InitializeDirectionalLight();
 	for (int i = 0; i < LightGroup::kPointLightNum; ++i) {
-		playerLightGroup_->SetPointLightActive(i, i == 0);
+		playerLightGroup_->SetPointLightActive(i, false);
 	}
 	for (int i = 0; i < LightGroup::kSpotLightNum; ++i) {
 		playerLightGroup_->SetSpotLightActive(i, false);
@@ -1056,7 +1076,9 @@ void GameScene::InitializePlayerLighting() {
 	for (int i = 0; i < LightGroup::kCircleShadowNum; ++i) {
 		playerLightGroup_->SetCircleShadowActive(i, false);
 	}
-	playerLightGroup_->SetPointLightColor(0, {1.0f, 0.90f, 0.72f});
+	lightFlashes_ = {};
+	bossChargeLight_ = BossChargeLight::kNone;
+	bossChargeSeconds_ = 0.0f;
 }
 
 void GameScene::InitializeDirectionalLight() {
@@ -1073,25 +1095,68 @@ void GameScene::InitializeDirectionalLight() {
 	playerLightGroup_->SetDirLightColor(0, color * intensity);
 }
 
+void GameScene::SpawnLightFlash(const Vector3& position, const PointLightFlashSettings& settings) {
+	if (settings.seconds <= 0.0f || settings.radius <= 0.0f || settings.intensity <= 0.0f) {
+		return;
+	}
+	// 空きがなければ終了が近い光を再利用する。同時に大量の尻尾が壊れても枠は増やさない。
+	auto slot = std::min_element(lightFlashes_.begin(), lightFlashes_.end(),
+	                             [](const PointLightFlash& left, const PointLightFlash& right) {
+		                             return left.remainingSeconds < right.remainingSeconds;
+	                             });
+	slot->position = position + Vector3{0.0f, settings.heightOffset, 0.0f};
+	slot->settings = settings;
+	slot->remainingSeconds = settings.seconds;
+}
+
+void GameScene::UpdateLightEffects(float deltaTime) {
+	for (PointLightFlash& flash : lightFlashes_) {
+		flash.remainingSeconds = (std::max)(0.0f, flash.remainingSeconds - deltaTime);
+	}
+	if (bossChargeLight_ != BossChargeLight::kNone) {
+		bossChargeSeconds_ += deltaTime;
+	}
+}
+
+void GameScene::UpdateBossChargeLight() {
+	const bool active = bossChargeLight_ != BossChargeLight::kNone && ending_ == Ending::kNone && !boss_->IsDead();
+	playerLightGroup_->SetPointLightActive(0, active);
+	if (!active) {
+		return;
+	}
+	const BossChargeLightSettings& settings = bossChargeLightSettings_;
+	Vector3 position = boss_->GetWorldTransform().translation_;
+	if (bossChargeLight_ == BossChargeLight::kTail && boss_->GetTailCount() > 0) {
+		position = boss_->GetTailPos(boss_->GetTailCount() - 1);
+	}
+	position.y += settings.heightOffset;
+	const float rise = std::clamp(bossChargeSeconds_ / (std::max)(settings.riseSeconds, 0.001f), 0.0f, 1.0f);
+	const float wave = 0.5f + 0.5f * std::cos(kTwoPi * bossChargeSeconds_ / (std::max)(settings.pulseSeconds, 0.001f));
+	const float pulse = 1.0f - std::clamp(settings.pulseAmount, 0.0f, 1.0f) * wave;
+	playerLightGroup_->SetPointLightPos(0, position);
+	playerLightGroup_->SetPointLightColor(0, settings.color);
+	playerLightGroup_->SetPointLightIntensity(0, std::lerp(settings.minIntensity, settings.maxIntensity, rise) * pulse);
+	playerLightGroup_->SetPointLightRadius(0, (std::max)(settings.Maxradius, settings.Minradius));
+	playerLightGroup_->SetPointLightDecay(0, (std::max)(settings.decay, 0.001f));
+}
+
 void GameScene::UpdateLighting() {
-	//constexpr float speed = 0.3f;
-	//constexpr float intensity = 10.0f;
-
-	//Timer += speed;
-
-	//Vector3 color{
-	//	(std::sin(Timer) + 1.0f) * 0.5f, (std::sin(Timer + 2.094395f) + 1.0f) * 0.5f,
-	//	(std::sin(Timer + 4.188790f) + 1.0f) * 0.5f
-	//};
-
-	//playerLightGroup_->SetDirLightColor(0, color * intensity);
-	//playerLightGroup_->SetPointLightPos(0, {0.0f, 0.0f, 0.0f});
-	//playerLightGroup_->SetPointLightColor(0, {
-	//	                                      (std::sin(Timer + 2.094395f) + 1.0f) * 0.5f,
-	//	                                      (std::sin(Timer + 4.188790f) + 1.0f) * 0.5f,
-	//	                                      (std::sin(Timer) + 1.0f) * 0.5f
-	//                                      });
-	//playerLightGroup_->SetPointLightIntensity(0, 100.0f);
+	UpdateBossChargeLight();
+	for (std::size_t slot = 0; slot < lightFlashes_.size(); ++slot) {
+		const int index = kFlashLightStart + static_cast<int>(slot);
+		const PointLightFlash& flash = lightFlashes_[slot];
+		const bool active = flash.remainingSeconds > 0.0f;
+		playerLightGroup_->SetPointLightActive(index, active);
+		if (!active) {
+			continue;
+		}
+		const float remaining = std::clamp(flash.remainingSeconds / flash.settings.seconds, 0.0f, 1.0f);
+		playerLightGroup_->SetPointLightPos(index, flash.position);
+		playerLightGroup_->SetPointLightColor(index, flash.settings.color);
+		playerLightGroup_->SetPointLightIntensity(index, flash.settings.intensity * remaining * remaining);
+		playerLightGroup_->SetPointLightRadius(index, flash.settings.radius);
+		playerLightGroup_->SetPointLightDecay(index, (std::max)(flash.settings.decay, 0.001f));
+	}
 	effects_->SetLightGroup(playerLightGroup_.get());
 	modelBlock_->SetLightGroup(playerLightGroup_.get());
 	playerModel_->SetLightGroup(playerLightGroup_.get());

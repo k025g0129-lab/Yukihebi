@@ -7,6 +7,7 @@
 #include <utility>
 #include "Boss.h"
 #include "Effects.h"
+#include "GameMath.h"
 
 using namespace KamataEngine;
 
@@ -36,6 +37,17 @@ void TitleScene::Initialize() {
 	settings.movementMode = Boss::MovementMode::kFollowOnly;
 	boss_ = new Boss;
 	boss_->Initialize(bossModel_.get(), bossTailModel_.get(), iciclesModel_.get(), &camera_, nullptr, settings);
+
+	titleTextPoint.Initialize();
+	TitletextModel.reset(Model::CreateFromOBJ("TITLE"));
+	titleTextPoint.translation_ = {0.0f, 3.0f, 4.0f};
+	titleTextPoint.rotation_ = {0.0f, ToRadian(-180.0f), 0.0f};
+	titleTextPoint.scale_ = {2.0f, 1.0f, 2.0f};
+
+	titleTextPoint.matWorld_ = MakeAffineMatrix(titleTextPoint.scale_, titleTextPoint.rotation_,
+	                                            titleTextPoint.translation_);
+	titleTextPoint.TransferMatrix();
+
 	// TitleScene::Initialize() 内
 	cameraController_.SetCamera(&camera_);
 	cameraController_.Initialize(); // この中でCameraも初期化される
@@ -71,7 +83,7 @@ void TitleScene::Initialize() {
 
 void TitleScene::InitializeLighting() {
 	lightGroup_.reset(LightGroup::Create());
-	lightGroup_->SetAmbientColor({0.5f, 0.5f, 0.5f});
+	lightGroup_->SetAmbientColor(titleAmbientColor_);
 	for (int index = 0; index < LightGroup::kDirLightNum; ++index) {
 		lightGroup_->SetDirLightActive(index, index == 0);
 	}
@@ -80,16 +92,19 @@ void TitleScene::InitializeLighting() {
 	for (int index = 0; index < LightGroup::kPointLightNum; ++index) {
 		lightGroup_->SetPointLightActive(index, false);
 	}
+
 	for (int index = 0; index < LightGroup::kSpotLightNum; ++index) {
 		lightGroup_->SetSpotLightActive(index, false);
 	}
 	for (int index = 0; index < LightGroup::kCircleShadowNum; ++index) {
 		lightGroup_->SetCircleShadowActive(index, false);
 	}
-	lightGroup_->Update();
+	titleLightSeconds_ = 0.0f;
+	UpdateTitleLighting(0.0f);
 	floorModel_->SetLightGroup(lightGroup_.get());
 	bossModel_->SetLightGroup(lightGroup_.get());
 	bossTailModel_->SetLightGroup(lightGroup_.get());
+	TitletextModel->SetLightGroup(lightGroup_.get());
 	snowModel_->SetLightGroup(lightGroup_.get());
 }
 
@@ -97,6 +112,8 @@ void TitleScene::Update() {
 	const auto now = std::chrono::steady_clock::now();
 	const float deltaTime = std::clamp(std::chrono::duration<float>(now - previousTime_).count(), 0.0f, 0.05f);
 	previousTime_ = now;
+
+	UpdateTitleLighting(deltaTime);
 	mousePoint = Input::GetInstance()->GetMousePosition();
 	// 押した瞬間に1個生成し、その後の長押しドラッグだけを力として使う。
 	if (Input::GetInstance()->IsTriggerMouse(0)) {
@@ -439,6 +456,7 @@ void TitleScene::Draw() {
 	for (const auto& snow : snows_) {
 		snow->Draw(snowModel_.get(), &camera_);
 	}
+	TitletextModel->Draw(titleTextPoint, camera_);
 
 	Model::PostDraw();
 
@@ -452,4 +470,31 @@ void TitleScene::Draw() {
 	startGuide_->Draw();
 	skipGuide_->Draw();
 	Sprite::PostDraw();
+}
+
+void TitleScene::UpdateTitleLighting(float deltaTime) {
+	titleLightSeconds_ += deltaTime;
+	for (std::size_t slot = 0; slot < titleSpotLights_.size(); ++slot) {
+		const int index = static_cast<int>(slot);
+		const TitleSpotLightSettings& settings = titleSpotLights_[slot];
+		const float phase = kTwoPi * titleLightSeconds_ / (std::max)(settings.periodSeconds, 0.001f) +
+			ToRadian(settings.phaseDegrees);
+		const float yaw = ToRadian(settings.yawSwingDegrees) * std::sin(phase);
+		const float pitch = ToRadian(settings.pitchSwingDegrees) * std::cos(phase);
+		const Vector3 baseDirection = Normalize(settings.target - titleSpotPosition_);
+		const Vector3 direction = RotateVector(baseDirection, MakeRotateXMatrix(pitch) * MakeRotateYMatrix(yaw));
+
+		// APIは光が進む方向を受け取り、エンジン側でシェーダー用の逆方向へ変換する。
+		lightGroup_->SetSpotLightActive(index, true);
+		lightGroup_->SetSpotLightPos(index, titleSpotPosition_);
+		lightGroup_->SetSpotLightDir(index, direction);
+		lightGroup_->SetSpotLightColor(index, settings.color);
+		lightGroup_->SetSpotLightIntensity(index, settings.intensity);
+		lightGroup_->SetSpotLightRadius(index, settings.radius);
+		lightGroup_->SetSpotLightDecay(index, settings.decay);
+		lightGroup_->SetSpotLightFactorAngle(index, {
+			ToRadian(settings.innerAngleDegrees), ToRadian(settings.outerAngleDegrees)
+		});
+	}
+	lightGroup_->Update();
 }
