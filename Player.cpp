@@ -1,4 +1,4 @@
-#include "Player.h"
+﻿#include "Player.h"
 
 #include <algorithm>
 #include <cmath>
@@ -41,6 +41,7 @@ void Player::Initialize(Model* moder, Model* snowModel, const Camera* camera) {
 	velocity_ = {};
 	hp_ = maxHp_;
 	damageInvincibilityRemaining_ = 0.0f;
+	isDashing_ = false;
 
 	// worldTransform_ の行列を更新
 	worldTransform_.matWorld_ = MakeAffineMatrix(
@@ -63,6 +64,7 @@ void Player::Update(float deltaTime) {
 	}
 	damageInvincibilityRemaining_ = (std::max)(0.0f, damageInvincibilityRemaining_ - deltaTime);
 	if (IsDead()) {
+		isDashing_ = false;
 		return;
 	}
 	Input::GetInstance()->GetJoystickState(0, Xstate);
@@ -143,8 +145,11 @@ void Player::Update(float deltaTime) {
 	}
 	const float load = loadMass * pushLoadFactor_;
 	const float loadRatio = 1.0f / (1.0f + load);
+	// ダッシュにも雪玉の質量負荷を適用する。移動入力がない間はダッシュ扱いにしない。
+	isDashing_ = lengthSquared > 0.0f && input->PushKey(dashKey_);
+	const float currentMoveSpeed = isDashing_ ? dashMoveSpeed_ : moveSpeed_;
 	const Vector3 targetVelocity = lengthSquared > 0.0f
-		                               ? facing_ * (moveSpeed_ * loadRatio)
+		                               ? facing_ * (currentMoveSpeed * loadRatio)
 		                               : Vector3{};
 	Vector3 horizontal = {velocity_.x, 0.0f, velocity_.z};
 	const Vector3 velocityDifference = targetVelocity - horizontal;
@@ -178,6 +183,8 @@ void Player::Update(float deltaTime) {
 	// 壁で止まった方向の速度を残すと、解放した雪玉に架空の勢いが伝わる。
 	velocity_.x = (worldTransform_.translation_.x - previousPosition.x) / deltaTime;
 	velocity_.z = (worldTransform_.translation_.z - previousPosition.z) / deltaTime;
+	// 壁に向かって入力しても、実際に動けていなければダッシュ音を出さない。
+	isDashing_ = isDashing_ && (velocity_.x * velocity_.x + velocity_.z * velocity_.z > 0.0f);
 	// 接触判定の結果、床に接している場合は、y方向の速度を0にする。
 	if ((collision.landing && verticalSpeed_ < 0.0f) ||
 		(collision.ceiling && verticalSpeed_ > 0.0f)) {

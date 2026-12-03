@@ -1,4 +1,4 @@
-﻿#include "GameScene.h"
+#include "GameScene.h"
 
 #include <algorithm>
 #include <cmath>
@@ -309,27 +309,51 @@ void GameScene::InitializeSounds() {
 	sounds_ = {};
 	// ここにWAVのパスを記入すると、対応する場面で再生する。空欄なら無音。
 	// Resources内を基準にする。例: "Audio/bgm.wav" または "Resources/Audio/bgm.wav"。
-	// 3番目は音量、4番目はループ。素材の割り当ては、この一覧だけで変更できる。
-	LoadSceneSound(SoundId::kBgm, "", 0.5f, true); // 本編BGM
-	LoadSceneSound(SoundId::kSnowCreate, "", 1.0f); // 雪玉を作る
-	LoadSceneSound(SoundId::kSnowKick, "", 1.0f); // 雪玉を蹴る
-	LoadSceneSound(SoundId::kSnowMaxSize, "", 1.0f); // 雪玉が最大サイズになる
-	LoadSceneSound(SoundId::kSnowPlayerHit, "", 1.0f); // プレイヤーと雪玉が衝突
-	LoadSceneSound(SoundId::kSnowHit, "", 1.0f); // 雪玉同士が衝突
-	LoadSceneSound(SoundId::kSnowWallHit, "", 1.0f); // 雪玉が壁に衝突
-	LoadSceneSound(SoundId::kSnowBreak, "", 1.0f); // ボスに当たって雪玉が砕ける
-	LoadSceneSound(SoundId::kBossEat, "", 1.0f); // ボスが雪玉を食べる
-	LoadSceneSound(SoundId::kPlayerDamage, "", 1.0f); // プレイヤーのHPが減る
-	LoadSceneSound(SoundId::kBossDamage, "", 1.0f); // ボスのHPが減る（頭と胴体の自己衝突）
-	LoadSceneSound(SoundId::kBossDefeat, "", 1.0f); // ボス撃破
-	LoadSceneSound(SoundId::kPlayerDefeat, "", 1.0f); // プレイヤー死亡
+	// 3番目は音量、4番目はループ、5番目は同じ音の重複再生を許可するか。
+	// 例: 撃破中の雪玉の破壊音は kBossDefeatTailBreak に "sound/boss_break.wav" と記入する。
+	// 素材の割り当ては、この一覧だけで変更できる。効果音の空欄は使用するWAVへ置き換える。
+	LoadSceneSound(SoundId::kBgm, "Resources/sound/BGM.wav", 0.5f, true); // 本編BGM
+
+	// Playerの操作・被ダメージ
+	LoadSceneSound(SoundId::kPlayerDash, "Resources/sound/run.wav", 6.0f); // 左Shiftで移動を始めた瞬間。押しっぱなしでは連打しない
+	LoadSceneSound(SoundId::kPlayerDamage, "Resources/sound/PlayerDamage.wav", 3.0f); // プレイヤーのHPが減る
+	LoadSceneSound(SoundId::kPlayerDefeat, "Resources/sound/Playerdies.wav", 3.0f); // プレイヤー死亡
+
+	// Playerが作る雪玉
+	LoadSceneSound(SoundId::kSnowCreate, "Resources/sound/run.wav", 6.0f); // 雪玉を作る
+	LoadSceneSound(SoundId::kSnowKick, "Resources/sound/Snowavalanche.wav", 6.0f); // 雪玉を蹴る
+	LoadSceneSound(SoundId::kSnowMaxSize, "Resources/sound/run.wav", 1.0f); // 雪玉が最大サイズになる
+	LoadSceneSound(SoundId::kSnowPlayerHit, "Resources/sound/run.wav", 6.0f); // プレイヤーと雪玉が衝突
+	LoadSceneSound(SoundId::kSnowHit, "", 6.0f); // 雪玉同士が衝突
+	LoadSceneSound(SoundId::kSnowWallHit, "Resources/sound/snowballbreaks.wav", 6.0f); // 雪玉が壁に衝突
+	LoadSceneSound(SoundId::kSnowBreak, "Resources/sound/snowballbreaks.wav", 6.0f, false, true); // ボスに当たって雪玉が砕けるたびに鳴る
+
+	// ボスの攻撃。構え・実行・着地を別々の音にできる。
+	LoadSceneSound(SoundId::kBossRushCharge, "Resources/sound/RushCharge.wav", 1.0f); // 突進の構え開始
+	LoadSceneSound(SoundId::kBossRush, "Resources/sound/BossCry.wav", 5.0f); // 突進開始
+	LoadSceneSound(SoundId::kBossSweepCharge, "Resources/sound/AttackWarning.wav", 1.0f); // 薙ぎ払いの構え開始
+	LoadSceneSound(SoundId::kBossSweep, "Resources/sound/Taildownward swing2.wav", 1.0f); // 薙ぎ払い開始
+	LoadSceneSound(SoundId::kBossTailSlapCharge, "Resources/sound/run.wav", 1.0f); // 尻尾を持ち上げ始める
+	LoadSceneSound(SoundId::kBossTailSlapSwing, "Resources/sound/Taildownward swing2.wav", 1.0f); // 尻尾を振り下ろし始める
+	LoadSceneSound(SoundId::kBossTailSlapImpact, "Resources/sound/Downwardstriketotheground.wav", 1.0f); // 尻尾を地面へ叩きつける
+	LoadSceneSound(SoundId::kBossIcicleSpawn, "Resources/sound/Playerdies.wav", 1.0f); // つららを一斉に出す
+	LoadSceneSound(SoundId::kBossIcicleImpact, "Resources/sound/turara.wav", 1.0f, false, true); // つららが一本ずつ着地する
+
+	// ボスの被ダメージ・破壊。死亡開始を合図に一度だけ鳴らす音は使わない。
+	LoadSceneSound(SoundId::kBossEat, "Resources/sound/BossDamage.wav", 1.0f); // ボスが雪玉を食べる
+	LoadSceneSound(SoundId::kBossDamage, "Resources/sound/BossDamage.wav", 1.0f); // ボスのHPが減る（頭と胴体の自己衝突）
+	LoadSceneSound(SoundId::kBossHeadBreak, "Resources/sound/Finalboss.wav", 1.0f); // 撃破演出で頭の雪玉が壊れた瞬間
+	LoadSceneSound(SoundId::kBossTailBreak, "Resources/sound/run.wav", 1.0f, false, true); // 自己衝突で胴体の雪玉が一つ壊れるごと
+	LoadSceneSound(SoundId::kBossDefeatTailBreak, "Resources/sound/Finalboss.wav", 1.0f, false, true);
+	// 撃破中に胴体が一つ壊れるごと。ボス死亡用の音を指定
 	PlaySceneSound(SoundId::kBgm);
 }
 
-void GameScene::LoadSceneSound(SoundId id, const std::string& path, float volume, bool loop) {
+void GameScene::LoadSceneSound(SoundId id, const std::string& path, float volume, bool loop, bool allowOverlap) {
 	SceneSound& sound = sounds_[static_cast<std::size_t>(id)];
 	sound.volume = (std::max)(0.0f, volume);
 	sound.loop = loop;
+	sound.allowOverlap = allowOverlap;
 	if (path.empty()) {
 		return;
 	}
@@ -356,27 +380,84 @@ void GameScene::PlaySceneSound(SoundId id) {
 		return;
 	}
 	Audio* audio = Audio::GetInstance();
-	// 同じ音の重複再生を抑え、雪玉の連続衝突で音が積み上がらないようにする。
-	if (sound.voiceHandle && audio->IsPlaying(*sound.voiceHandle)) {
+	std::erase_if(sound.voiceHandles, [audio](uint32_t voice) { return !audio->IsPlaying(voice); });
+	// 衝突音は重複を抑え、破壊音は一つずつ鳴らす。ループ音は常に一つだけ再生する。
+	if (!sound.voiceHandles.empty() && (sound.loop || !sound.allowOverlap)) {
 		return;
 	}
-	sound.voiceHandle = audio->PlayWave(*sound.dataHandle, sound.loop, sound.volume);
+	sound.voiceHandles.push_back(audio->PlayWave(*sound.dataHandle, sound.loop, sound.volume));
 }
 
 void GameScene::StopSceneSound(SoundId id) {
 	SceneSound& sound = sounds_[static_cast<std::size_t>(id)];
-	if (sound.voiceHandle) {
-		Audio* audio = Audio::GetInstance();
-		if (audio->IsPlaying(*sound.voiceHandle)) {
-			audio->StopWave(*sound.voiceHandle);
+	Audio* audio = Audio::GetInstance();
+	for (uint32_t voice : sound.voiceHandles) {
+		if (audio->IsPlaying(voice)) {
+			audio->StopWave(voice);
 		}
-		sound.voiceHandle.reset();
 	}
+	sound.voiceHandles.clear();
 }
 
 void GameScene::StopSounds() {
 	for (std::size_t index = 0; index < sounds_.size(); ++index) {
 		StopSceneSound(static_cast<SoundId>(index));
+	}
+}
+
+void GameScene::StopBossAttackSounds() {
+	for (SoundId id : {
+		     SoundId::kBossRushCharge, SoundId::kBossRush,
+		     SoundId::kBossSweepCharge, SoundId::kBossSweep,
+		     SoundId::kBossTailSlapCharge, SoundId::kBossTailSlapSwing
+	     }) {
+		StopSceneSound(id);
+	}
+}
+
+void GameScene::ProcessBossSoundEvents() {
+	std::vector<Boss::SoundEvent> events;
+	boss_->DrainSoundEvents(events);
+	for (Boss::SoundEvent event : events) {
+		switch (event) {
+		case Boss::SoundEvent::kRushCharge:
+			StopBossAttackSounds();
+			PlaySceneSound(SoundId::kBossRushCharge);
+			break;
+		case Boss::SoundEvent::kRushStart:
+			StopSceneSound(SoundId::kBossRushCharge);
+			PlaySceneSound(SoundId::kBossRush);
+			break;
+		case Boss::SoundEvent::kSweepCharge:
+			StopBossAttackSounds();
+			PlaySceneSound(SoundId::kBossSweepCharge);
+			break;
+		case Boss::SoundEvent::kSweepStart:
+			StopSceneSound(SoundId::kBossSweepCharge);
+			PlaySceneSound(SoundId::kBossSweep);
+			break;
+		case Boss::SoundEvent::kTailSlapCharge:
+			StopBossAttackSounds();
+			PlaySceneSound(SoundId::kBossTailSlapCharge);
+			break;
+		case Boss::SoundEvent::kTailSlapSwing:
+			StopSceneSound(SoundId::kBossTailSlapCharge);
+			PlaySceneSound(SoundId::kBossTailSlapSwing);
+			break;
+		case Boss::SoundEvent::kTailSlapImpact:
+			StopSceneSound(SoundId::kBossTailSlapSwing);
+			PlaySceneSound(SoundId::kBossTailSlapImpact);
+			break;
+		case Boss::SoundEvent::kIcicleSpawn:
+			PlaySceneSound(SoundId::kBossIcicleSpawn);
+			break;
+		case Boss::SoundEvent::kIcicleImpact:
+			PlaySceneSound(SoundId::kBossIcicleImpact);
+			break;
+		case Boss::SoundEvent::kAttackEnd:
+			StopBossAttackSounds();
+			break;
+		}
 	}
 }
 
@@ -404,7 +485,15 @@ void GameScene::Update() {
 		UpdateEnding(deltaTime);
 		return;
 	}
+	const bool wasDashing = player_->IsDashing();
 	player_->Update(deltaTime);
+	if (!wasDashing && player_->IsDashing()) {
+		PlaySceneSound(SoundId::kPlayerDash);
+	}
+	else if (wasDashing && !player_->IsDashing() && sounds_[static_cast<std::size_t>(SoundId::kPlayerDash)].loop) {
+		// ループ設定なら終了時に止め、単発設定なら短いダッシュでも最後まで鳴らす。
+		StopSceneSound(SoundId::kPlayerDash);
+	}
 	UpdateLighting();
 	// 雪玉を転がしている間、移動した雪玉の周囲に小さな雪粒を出す。
 	snowBuildParticleTimer_ -= deltaTime;
@@ -443,6 +532,7 @@ void GameScene::Update() {
 	}
 	const Vector3 previousBossPosition = boss_->GetWorldTransform().translation_;
 	boss_->Update(deltaTime);
+	ProcessBossSoundEvents();
 	bossFrameSpeed_ = Length(boss_->GetWorldTransform().translation_ - previousBossPosition) / deltaTime;
 	// 自分の尻尾に当たった場合は、切れた節に演出を出し、当たった節を被ダメージ位置にする。
 	std::vector<Vector3> removedTailPositions;
@@ -480,7 +570,8 @@ void GameScene::StartBossDefeat() {
 	ending_ = Ending::kBossDefeated;
 	endingTimer_ = 0.0f;
 	StopSceneSound(SoundId::kBgm);
-	PlaySceneSound(SoundId::kBossDefeat);
+	StopSceneSound(SoundId::kPlayerDash);
+	StopBossAttackSounds();
 	// 頭は今すぐ大きく爆ぜる。尻尾はヒットストップ明けに頭側から順に爆ぜる。
 	const Vector3 headPosition = boss_->GetWorldTransform().translation_;
 	defeatChain_.clear();
@@ -490,7 +581,9 @@ void GameScene::StartBossDefeat() {
 	defeatChainIndex_ = 0;
 
 	boss_->RequestDamageFlash();
+	bossHidden_ = true;
 	SpawnExplosion(*effects_, headPosition, {1.0f, 0.5f, 0.25f, 1.0f}, 2.5f);
+	PlaySceneSound(SoundId::kBossHeadBreak);
 	SpawnRing(*effects_, headPosition, {1.0f, 1.0f, 1.0f, 1.0f}, 36, 14.0f, 0.1f, 0.5f, 5.0f);
 	RequestFixedFeedback(bossFeedbackSettings_.defeatHitStopSeconds, bossFeedbackSettings_.defeatShakeAmplitude,
 	                     bossFeedbackSettings_.defeatShakeDurationFrames);
@@ -504,6 +597,8 @@ void GameScene::StartPlayerDefeat() {
 	ending_ = Ending::kPlayerDefeated;
 	endingTimer_ = 0.0f;
 	StopSceneSound(SoundId::kBgm);
+	StopSceneSound(SoundId::kPlayerDash);
+	StopBossAttackSounds();
 	PlaySceneSound(SoundId::kPlayerDefeat);
 	// Playerの本体は Player::Draw で消え、代わりにその場で爆散する。
 	const Vector3 playerPosition = player_->GetWorldTransform().translation_;
@@ -518,12 +613,13 @@ void GameScene::UpdateEnding(float deltaTime) {
 	endingTimer_ += deltaTime;
 	float duration = bossFeedbackSettings_.playerDefeatSeconds;
 	if (ending_ == Ending::kBossDefeated) {
-		// ヒットストップが明けたら本体を消し、尻尾を頭側から順に爆ぜさせる。
-		bossHidden_ = true;
+		// ヒットストップが明けたら、尻尾を頭側から順に爆ぜさせる。
 		const float interval = bossFeedbackSettings_.defeatChainInterval;
 		while (defeatChainIndex_ < defeatChain_.size() &&
 			endingTimer_ >= interval * static_cast<float>(defeatChainIndex_)) {
 			SpawnExplosion(*effects_, defeatChain_[defeatChainIndex_], {1.0f, 0.65f, 0.3f, 1.0f}, 1.0f);
+			// 撃破が始まったときではなく、この節が実際に壊れた瞬間に鳴らす。
+			PlaySceneSound(SoundId::kBossDefeatTailBreak);
 			cameraController_->RequestShake(0.3f, 8.0f);
 			++defeatChainIndex_;
 		}
@@ -547,6 +643,7 @@ void GameScene::SpawnTailCutEffects(const std::vector<Vector3>& positions) {
 		// 当たった節（先頭）を大きく、後ろの節は小さく爆ぜさせる。
 		const float scale = index == 0 ? 1.2f : 0.6f;
 		SpawnExplosion(*effects_, positions[index], {1.0f, 0.7f, 0.4f, 1.0f}, scale);
+		PlaySceneSound(SoundId::kBossTailBreak);
 	}
 }
 
@@ -731,6 +828,10 @@ void GameScene::Draw() {
 	player_->Draw();
 	if (!bossHidden_) {
 		boss_->Draw();
+	}
+	else if (ending_ == Ending::kBossDefeated) {
+		// 壊れる前の胴体は残し、破壊エフェクト・効果音と同時に一つずつ消す。
+		boss_->DrawDefeat(defeatChainIndex_);
 	}
 	effects_->Draw(camera_);
 
