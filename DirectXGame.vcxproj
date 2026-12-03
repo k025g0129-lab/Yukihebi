@@ -200,6 +200,8 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClCompile Include="Snow.cpp" />
     <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="TutorialScene.cpp" />
+    <ClCompile Include="BitmapFont.cpp" />
+    <ClCompile Include="HealthHud.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AttackWarning.h" />
@@ -222,6 +224,10 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClInclude Include="Snow.h" />
     <ClInclude Include="TitleScene.h" />
     <ClInclude Include="TutorialScene.h" />
+    <ClInclude Include="BitmapFont.h" />
+    <ClInclude Include="HealthHud.h" />
+    <ClInclude Include="UiStyle.h" />
+    <ClInclude Include="UiPanel.h" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Boss.h" />

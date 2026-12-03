@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <array>
 #include <chrono>
@@ -8,6 +8,7 @@
 #include "KamataEngine.h"
 #include "MapChipField.h"
 #include "Snow.h"
+#include "UiPanel.h"
 class Boss;
 class Effects;
 
@@ -91,4 +92,7 @@ private:
 	void ShowSnowEffects();
 	void SpawnSnowParticles(const Vector3& position, const Vector4& color, float speed);
 	Vector2 mousePoint = {0, 0};
+	UiPanel navigationPanel_;
+	std::unique_ptr<KamataEngine::Sprite> startGuide_;
+	std::unique_ptr<KamataEngine::Sprite> skipGuide_;
 };
