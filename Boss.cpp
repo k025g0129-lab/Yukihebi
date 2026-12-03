@@ -276,18 +276,18 @@ Behavior Boss::BehaviorLottery() {
 	PreBehaviorGatya(Behavior::kTrackingWalk);
 
 	//突撃
-	//PreBehaviorGatya(Behavior::kRush);
+	PreBehaviorGatya(Behavior::kRush);
 
 
 	//薙ぎ払い
 	if (IsCanSweeping()) {
-		//PreBehaviorGatya(Behavior::kSweeping);
+		PreBehaviorGatya(Behavior::kSweeping);
 
 	}
 
 	//尻尾叩きつけ、つらら落とし
 	if (IsCanTailSlap()) {
-		//PreBehaviorGatya(Behavior::kTailSlap);
+		PreBehaviorGatya(Behavior::kTailSlap);
 
 	}
 
@@ -654,8 +654,15 @@ void Boss::TailSlapInitialize() {
 void Boss::TailSlapUpdate() {
 	tailSlapT += 1.0f / 60.0f;
 
+	
+	float meanderingAngle = std::sin(tailSlapT * 2.0f * float(kPi) / kMeanderingTime) * kMeanderingAngle;
+
+	// プレイヤーに向けて蛇行
+	MeanderingFaceTowardPlayer(meanderingAngle);
+
+
 	// 顔の向きを徐々にプレイヤーに向ける
-	FaceTowardPlayer();
+	//FaceTowardPlayer();
 
 	// その方向に移動
 	worldTransform_.translation_.x += std::sinf(worldTransform_.rotation_.y) * GetWalkSpeed();
