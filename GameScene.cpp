@@ -1,4 +1,4 @@
-﻿#include "GameScene.h"
+#include "GameScene.h"
 
 #include <algorithm>
 #include <cmath>
@@ -315,36 +315,37 @@ void GameScene::InitializeSounds() {
 	LoadSceneSound(SoundId::kBgm, "Resources/sound/BGM.wav", 0.5f, true); // 本編BGM
 
 	// Playerの操作・被ダメージ
-	LoadSceneSound(SoundId::kPlayerDash, "", 1.0f); // 左Shiftで移動を始めた瞬間。押しっぱなしでは連打しない
-	LoadSceneSound(SoundId::kPlayerDamage, "", 1.0f); // プレイヤーのHPが減る
-	LoadSceneSound(SoundId::kPlayerDefeat, "", 1.0f); // プレイヤー死亡
+	LoadSceneSound(SoundId::kPlayerDash, "Resources/sound/run.wav", 6.0f); // 左Shiftで移動を始めた瞬間。押しっぱなしでは連打しない
+	LoadSceneSound(SoundId::kPlayerDamage, "Resources/sound/PlayerDamage.wav", 3.0f); // プレイヤーのHPが減る
+	LoadSceneSound(SoundId::kPlayerDefeat, "Resources/sound/Playerdies.wav", 3.0f); // プレイヤー死亡
 
 	// Playerが作る雪玉
-	LoadSceneSound(SoundId::kSnowCreate, "", 1.0f); // 雪玉を作る
-	LoadSceneSound(SoundId::kSnowKick, "", 1.0f); // 雪玉を蹴る
-	LoadSceneSound(SoundId::kSnowMaxSize, "", 1.0f); // 雪玉が最大サイズになる
-	LoadSceneSound(SoundId::kSnowPlayerHit, "", 1.0f); // プレイヤーと雪玉が衝突
-	LoadSceneSound(SoundId::kSnowHit, "", 1.0f); // 雪玉同士が衝突
-	LoadSceneSound(SoundId::kSnowWallHit, "", 1.0f); // 雪玉が壁に衝突
-	LoadSceneSound(SoundId::kSnowBreak, "", 1.0f, false, true); // ボスに当たって雪玉が砕けるたびに鳴る
+	LoadSceneSound(SoundId::kSnowCreate, "Resources/sound/run.wav", 6.0f); // 雪玉を作る
+	LoadSceneSound(SoundId::kSnowKick, "Resources/sound/Snowavalanche.wav", 6.0f); // 雪玉を蹴る
+	LoadSceneSound(SoundId::kSnowMaxSize, "Resources/sound/run.wav", 1.0f); // 雪玉が最大サイズになる
+	LoadSceneSound(SoundId::kSnowPlayerHit, "Resources/sound/run.wav", 6.0f); // プレイヤーと雪玉が衝突
+	LoadSceneSound(SoundId::kSnowHit, "", 6.0f); // 雪玉同士が衝突
+	LoadSceneSound(SoundId::kSnowWallHit, "Resources/sound/snowballbreaks.wav", 6.0f); // 雪玉が壁に衝突
+	LoadSceneSound(SoundId::kSnowBreak, "Resources/sound/snowballbreaks.wav", 6.0f, false, true); // ボスに当たって雪玉が砕けるたびに鳴る
 
 	// ボスの攻撃。構え・実行・着地を別々の音にできる。
-	LoadSceneSound(SoundId::kBossRushCharge, "", 1.0f); // 突進の構え開始
-	LoadSceneSound(SoundId::kBossRush, "", 1.0f); // 突進開始
-	LoadSceneSound(SoundId::kBossSweepCharge, "", 1.0f); // 薙ぎ払いの構え開始
-	LoadSceneSound(SoundId::kBossSweep, "", 1.0f); // 薙ぎ払い開始
-	LoadSceneSound(SoundId::kBossTailSlapCharge, "", 1.0f); // 尻尾を持ち上げ始める
-	LoadSceneSound(SoundId::kBossTailSlapSwing, "", 1.0f); // 尻尾を振り下ろし始める
-	LoadSceneSound(SoundId::kBossTailSlapImpact, "", 1.0f); // 尻尾を地面へ叩きつける
-	LoadSceneSound(SoundId::kBossIcicleSpawn, "", 1.0f); // つららを一斉に出す
-	LoadSceneSound(SoundId::kBossIcicleImpact, "", 1.0f, false, true); // つららが一本ずつ着地する
+	LoadSceneSound(SoundId::kBossRushCharge, "Resources/sound/RushCharge.wav", 1.0f); // 突進の構え開始
+	LoadSceneSound(SoundId::kBossRush, "Resources/sound/BossCry.wav", 5.0f); // 突進開始
+	LoadSceneSound(SoundId::kBossSweepCharge, "Resources/sound/AttackWarning.wav", 1.0f); // 薙ぎ払いの構え開始
+	LoadSceneSound(SoundId::kBossSweep, "Resources/sound/Taildownward swing2.wav", 1.0f); // 薙ぎ払い開始
+	LoadSceneSound(SoundId::kBossTailSlapCharge, "Resources/sound/run.wav", 1.0f); // 尻尾を持ち上げ始める
+	LoadSceneSound(SoundId::kBossTailSlapSwing, "Resources/sound/Taildownward swing2.wav", 1.0f); // 尻尾を振り下ろし始める
+	LoadSceneSound(SoundId::kBossTailSlapImpact, "Resources/sound/Downwardstriketotheground.wav", 1.0f); // 尻尾を地面へ叩きつける
+	LoadSceneSound(SoundId::kBossIcicleSpawn, "Resources/sound/Playerdies.wav", 1.0f); // つららを一斉に出す
+	LoadSceneSound(SoundId::kBossIcicleImpact, "Resources/sound/turara.wav", 1.0f, false, true); // つららが一本ずつ着地する
 
 	// ボスの被ダメージ・破壊。死亡開始を合図に一度だけ鳴らす音は使わない。
-	LoadSceneSound(SoundId::kBossEat, "", 1.0f); // ボスが雪玉を食べる
-	LoadSceneSound(SoundId::kBossDamage, "", 1.0f); // ボスのHPが減る（頭と胴体の自己衝突）
-	LoadSceneSound(SoundId::kBossHeadBreak, "", 1.0f); // 撃破演出で頭の雪玉が壊れた瞬間
-	LoadSceneSound(SoundId::kBossTailBreak, "", 1.0f, false, true); // 自己衝突で胴体の雪玉が一つ壊れるごと
-	LoadSceneSound(SoundId::kBossDefeatTailBreak, "", 1.0f, false, true); // 撃破中に胴体が一つ壊れるごと。ボス死亡用の音を指定
+	LoadSceneSound(SoundId::kBossEat, "Resources/sound/BossDamage.wav", 1.0f); // ボスが雪玉を食べる
+	LoadSceneSound(SoundId::kBossDamage, "Resources/sound/BossDamage.wav", 1.0f); // ボスのHPが減る（頭と胴体の自己衝突）
+	LoadSceneSound(SoundId::kBossHeadBreak, "Resources/sound/Finalboss.wav", 1.0f); // 撃破演出で頭の雪玉が壊れた瞬間
+	LoadSceneSound(SoundId::kBossTailBreak, "Resources/sound/run.wav", 1.0f, false, true); // 自己衝突で胴体の雪玉が一つ壊れるごと
+	LoadSceneSound(SoundId::kBossDefeatTailBreak, "Resources/sound/Finalboss.wav", 1.0f, false, true);
+	// 撃破中に胴体が一つ壊れるごと。ボス死亡用の音を指定
 	PlaySceneSound(SoundId::kBgm);
 }
 
@@ -405,9 +406,11 @@ void GameScene::StopSounds() {
 }
 
 void GameScene::StopBossAttackSounds() {
-	for (SoundId id : {SoundId::kBossRushCharge, SoundId::kBossRush,
-	                  SoundId::kBossSweepCharge, SoundId::kBossSweep,
-	                  SoundId::kBossTailSlapCharge, SoundId::kBossTailSlapSwing}) {
+	for (SoundId id : {
+		     SoundId::kBossRushCharge, SoundId::kBossRush,
+		     SoundId::kBossSweepCharge, SoundId::kBossSweep,
+		     SoundId::kBossTailSlapCharge, SoundId::kBossTailSlapSwing
+	     }) {
 		StopSceneSound(id);
 	}
 }
