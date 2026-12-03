@@ -1,4 +1,4 @@
-#include "TitleScene.h"
+﻿#include "TitleScene.h"
 
 #include <algorithm>
 #include <array>
@@ -62,6 +62,11 @@ void TitleScene::Initialize() {
 	simulationAccumulator_ = 0.0f;
 	hasPreviousMousePosition_ = false;
 	previousTime_ = std::chrono::steady_clock::now();
+	navigationPanel_.Initialize({256.0f, 568.0f}, {768.0f, 128.0f});
+	startGuide_.reset(Sprite::Create(TextureManager::Load("Image/TitleStartGuide.png"), {288.0f, 584.0f}));
+	startGuide_->SetSize({704.0f, 32.0f});
+	skipGuide_.reset(Sprite::Create(TextureManager::Load("Image/TitleSkipGuide.png"), {288.0f, 640.0f}));
+	skipGuide_->SetSize({704.0f, 32.0f});
 }
 
 void TitleScene::InitializeLighting() {
@@ -134,11 +139,12 @@ void TitleScene::Update() {
 	// 固定位置を基準に、揺れだけ適用する。
 	cameraController_.UpdateShakeOnly(fixedCameraPosition_);
 
-	if (Input::GetInstance()->PushKey(DIK_SPACE)) {
+	// 前の画面で押していたSpaceの長押しでは進めず、タイトルで押した瞬間に進む。
+	if (Input::GetInstance()->TriggerKey(DIK_SPACE)) {
 		finished_ = true;
 		titleScene = false;
 	}
-	if (Input::GetInstance()->PushKey(DIK_R)) {
+	else if (Input::GetInstance()->TriggerKey(DIK_R)) {
 		skip_ = true;
 		titleScene = false;
 	}
@@ -441,4 +447,9 @@ void TitleScene::Draw() {
 
 	effects_->Draw(camera_);
 	Model::PostDraw();
+	Sprite::PreDraw();
+	navigationPanel_.Draw();
+	startGuide_->Draw();
+	skipGuide_->Draw();
+	Sprite::PostDraw();
 }
