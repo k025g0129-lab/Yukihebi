@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "KamataEngine.h"
 #include "MapChipField.h"
@@ -78,6 +78,8 @@ private:
 	KamataEngine::WorldTransform marker_{};
 	KamataEngine::ObjectColor markerColor_{};
 	uint32_t whiteTexture_ = 0;
+	uint32_t guideTextTexture_ = 0;
+	uint32_t completeFooterTexture_ = 0;
 	std::unique_ptr<KamataEngine::Sprite> guide_;
 	std::unique_ptr<KamataEngine::Sprite> guideText_;
 	std::unique_ptr<KamataEngine::Sprite> guideFooter_;

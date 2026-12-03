@@ -1,4 +1,4 @@
-#include "TutorialScene.h"
+﻿#include "TutorialScene.h"
 
 
 #include <algorithm>
@@ -115,6 +115,8 @@ void TutorialScene::InitializeGuide() {
 	stepNumber_->SetSize({32.0f, 32.0f});
 	// 既存画像にない課題の説明も、同じImageフォルダーのPNGとして読み込む。
 	const uint32_t textTexture = TextureManager::Load("Image/TutorialText.png");
+	guideTextTexture_ = textTexture;
+	completeFooterTexture_ = TextureManager::Load("Image/TutorialCompleteFooter.png");
 	guideText_.reset(Sprite::Create(textTexture, {}));
 	guideFooter_.reset(Sprite::Create(textTexture, {}));
 	guideFooter_->SetSize({kGuideTextWidth, kGuideFooterHeight});
@@ -317,12 +319,13 @@ void TutorialScene::Update() {
 		return;
 	}
 	if (step_ == Step::kComplete) {
+		// 本編への決定に使ったSpaceで、同時に練習用の雪玉を作らないよう先に判定する。
+		if (input->TriggerKey(DIK_SPACE)) {
+			tutorial_ = true;
+			return;
+		}
 		// 達成後は敵の状態を保ち、プレイヤーは自由に動かせる。
 		UpdatePractice(deltaTime, false);
-		// 各課題は行動で進め、本編への出発だけは説明を読んでから決定する。
-		if (input->TriggerKey(DIK_RETURN)) {
-			tutorial_ = true;
-		}
 	}
 	else if (successRemainingSeconds_ > 0.0f) {
 		// 次の説明を見せるまでは進行判定を止める。キック達成時は転がる動きを見せ続ける。
@@ -494,12 +497,19 @@ void TutorialScene::UpdateGuide() {
 	guideText_->SetTextureRect({0.0f, static_cast<float>(step_) * kGuideTextHeight},
 	                           {kGuideTextWidth, kGuideTextHeight});
 	guideText_->SetSize({kGuideTextWidth, kGuideTextHeight});
-	const int footerIndex = step_ == Step::kComplete ? 2 : (boss_ ? 1 : 0);
 	guideFooter_->SetPosition({guidePosition.x + 32.0f, guidePosition.y + 160.0f});
-	guideFooter_->SetTextureRect({
-		                             0.0f, kGuideTextHeight * kGuideCardCount +
-		                             static_cast<float>(footerIndex) * kGuideFooterHeight
-	                             }, {kGuideTextWidth, kGuideFooterHeight});
+	if (step_ == Step::kComplete) {
+		// 旧アトラス内のEnter案内は使わず、Space案内の画像へ切り替える。
+		guideFooter_->SetTextureHandle(completeFooterTexture_);
+		guideFooter_->SetTextureRect({}, {2816.0f, 64.0f});
+	}
+	else {
+		const int footerIndex = boss_ ? 1 : 0;
+		guideFooter_->SetTextureHandle(guideTextTexture_);
+		guideFooter_->SetTextureRect({0.0f, kGuideTextHeight * kGuideCardCount +
+			static_cast<float>(footerIndex) * kGuideFooterHeight}, {kGuideTextWidth, kGuideFooterHeight});
+	}
+	guideFooter_->SetSize({kGuideTextWidth, kGuideFooterHeight});
 	const int stepNumber = (std::min)(static_cast<int>(step_) + 1, static_cast<int>(Step::kComplete));
 	stepNumber_->SetPosition({guidePosition.x + 32.0f, guidePosition.y + 12.0f});
 	stepNumber_->SetTextureRect({64.0f * static_cast<float>(stepNumber), 0.0f}, {64.0f, 64.0f});

@@ -1,4 +1,4 @@
-#include <KamataEngine.h>
+﻿#include <KamataEngine.h>
 #include <Windows.h>
 #include <cmath>
 
@@ -47,7 +47,6 @@ float ClearTime_;
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	Initialize(L"Top Down Player");
-	DebugText::GetInstance()->Initialize();
 	{
 		//DirectXCommonインスタンスの取得
 		DirectXCommon* dxCommon = DirectXCommon::GetInstance();
