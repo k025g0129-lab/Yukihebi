@@ -13,6 +13,8 @@
     <ClCompile Include="ClearScene.cpp" />
     <ClCompile Include="TutorialScene.cpp" />
     <ClCompile Include="Fade.cpp" />
+    <ClCompile Include="WhiteFade.cpp" />
+    <ClCompile Include="FadeParticle.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GameMath.h" />
@@ -26,5 +28,7 @@
     <ClInclude Include="ClearScene.h" />
     <ClInclude Include="TutorialScene.h" />
     <ClInclude Include="Fade.h" />
+    <ClInclude Include="WhiteFade.h" />
+    <ClInclude Include="FadeParticle.h" />
   </ItemGroup>
 </Project>

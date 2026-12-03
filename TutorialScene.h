@@ -1,5 +1,6 @@
 #pragma once
 #include "KamataEngine.h"
+#include "WhiteFade.h"
 #include <numbers>
 
 class TutorialScene {
@@ -20,10 +21,13 @@ public:
 	bool IsTutorial() const { return tutorial_; }
 
 
+
+
 private:
 
 	//チュートリアルフラグ
 	bool tutorial_ = false;
 
+	WhiteFade* whiteFade_ = nullptr; 
 
 };

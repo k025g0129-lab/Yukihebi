@@ -181,6 +181,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClCompile Include="Boss.cpp" />
     <ClCompile Include="ClearScene.cpp" />
     <ClCompile Include="Fade.cpp" />
+    <ClCompile Include="FadeParticle.cpp" />
     <ClCompile Include="GameMath.cpp" />
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="main.cpp" />
@@ -190,10 +191,12 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClCompile Include="Snow.cpp" />
     <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="TutorialScene.cpp" />
+    <ClCompile Include="WhiteFade.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ClearScene.h" />
     <ClInclude Include="Fade.h" />
+    <ClInclude Include="FadeParticle.h" />
     <ClInclude Include="GameMath.h" />
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="MapChipField.h" />
@@ -202,6 +205,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClInclude Include="Snow.h" />
     <ClInclude Include="TitleScene.h" />
     <ClInclude Include="TutorialScene.h" />
+    <ClInclude Include="WhiteFade.h" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Boss.h" />
