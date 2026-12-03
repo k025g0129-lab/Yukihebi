@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <list>
 #include <vector>
@@ -34,6 +34,8 @@ public:
 
 	void SetMoveSpeed(float speed) { moveSpeed_ = speed * 60.0f; } // 従来の1フレームあたりの移動量を設定する
 	void SetMoveSpeedPerSecond(float speed) { moveSpeed_ = speed; }
+	void SetDashMoveSpeedPerSecond(float speed) { dashMoveSpeed_ = speed > 0.0f ? speed : 0.0f; }
+	void SetDashKey(BYTE key) { dashKey_ = key; }
 	void SetMoveAcceleration(float acceleration) { moveAcceleration_ = acceleration; }
 	void SetMoveDeceleration(float deceleration) { moveDeceleration_ = deceleration; }
 	void SetTurnSpeed(float radiansPerSecond) { turnSpeed_ = radiansPerSecond; }
@@ -66,6 +68,7 @@ public:
 	int GetMaxHp() const { return maxHp_; }
 	float GetCollisionRadius() const { return worldTransform_.scale_.x; }
 	bool IsDead() const { return hp_ <= 0; }
+	bool IsDashing() const { return isDashing_ && !IsDead(); }
 	std::list<Snow>& GetSnows() { return snows_; };
 	std::list<Snow>::iterator RemoveSnow(std::list<Snow>::iterator it);
 
@@ -86,6 +89,8 @@ private:
 	Model* snowModel_ = nullptr; // 雪玉のモデルを保持する
 	float moveSpeed_ = 6.0f; // 毎秒の最高移動速度
 	float dashMoveSpeed_ = 12.0f; // 毎秒の最高移動速度（ダッシュ時）
+	BYTE dashKey_ = DIK_LSHIFT; // 押しながら移動するとダッシュする。
+	bool isDashing_ = false;
 	float moveAcceleration_ = 30.0f; // 毎秒の水平加速度
 	float moveDeceleration_ = 36.0f; // 入力を離したときの減速度
 	float turnSpeed_ = ToRadian(360.0f); // 毎秒の最大回転角
