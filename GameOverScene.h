@@ -19,4 +19,5 @@ private:
 	BitmapFont font_;
 	UiPanel panel_;
 	std::unique_ptr<KamataEngine::Sprite> controlsGuide_;
+	std::unique_ptr<KamataEngine::Sprite> xboxControlsGuide_;
 };

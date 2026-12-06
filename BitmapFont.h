@@ -23,7 +23,7 @@ public:
 
 private:
 	// タイム・順位・割合と、ゲームオーバーの文言に使う文字だけを収録する。
-	// GenerateBitmapFont.ps1 もこの一覧と寸法を読み、同じ順に画像化する。
+	// 文字画像の収録順とセル寸法に合わせる。
 	static constexpr std::string_view kCharacters = "0123456789./%ABEGHIMORSTUVY";
 	static constexpr int kAtlasColumns = 10;
 	static constexpr float kCellWidth = 32.0f;

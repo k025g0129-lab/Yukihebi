@@ -10,6 +10,7 @@
 #include "Effects.h"
 #include "GameMath.h"
 #include "Player.h"
+#include "XboxController.h"
 
 
 namespace {
@@ -581,6 +582,7 @@ void GameScene::StartBossDefeat() {
 		return;
 	}
 	ending_ = Ending::kBossDefeated;
+	XboxController::GetInstance().Vibrate(XboxController::Feedback::BossDefeat);
 	endingTimer_ = 0.0f;
 	StopSceneSound(SoundId::kBgm);
 	StopSceneSound(SoundId::kPlayerDash);
@@ -609,6 +611,7 @@ void GameScene::StartPlayerDefeat() {
 		return;
 	}
 	ending_ = Ending::kPlayerDefeated;
+	XboxController::GetInstance().Vibrate(XboxController::Feedback::PlayerDefeat);
 	endingTimer_ = 0.0f;
 	StopSceneSound(SoundId::kBgm);
 	StopSceneSound(SoundId::kPlayerDash);
@@ -700,6 +703,7 @@ void GameScene::ProcessBossDamage(const Vector3& hitPosition) {
 	}
 	previousBossHp_ = boss_->GetHp();
 	SpawnLightFlash(hitPosition, bossHitLight_);
+	XboxController::GetInstance().Vibrate(XboxController::Feedback::BossDamage);
 	// 当たった位置の閃光、全方向への火花、地面に広がる衝撃波。
 	PlaySceneSound(SoundId::kBossDamage);
 	SpawnFlash(*effects_, hitPosition, {1.0f, 1.0f, 1.0f, 1.0f}, 0.2f, 0.1f);
@@ -795,6 +799,7 @@ void GameScene::RequestSnowEffectFeedback(const Snow::EffectEvent& event) {
 		break;
 	case Snow::EffectType::kMaxSize:
 		PlaySceneSound(SoundId::kSnowMaxSize);
+		XboxController::GetInstance().Vibrate(XboxController::Feedback::SnowMaxSize);
 		SpawnLightFlash(event.position, maxSnowLight_);
 		stopSeconds = snowEffectFeedbackSettings_.maxSizeHitStopSeconds;
 		shakeAmplitude = snowEffectFeedbackSettings_.maxSizeShakeAmplitude;

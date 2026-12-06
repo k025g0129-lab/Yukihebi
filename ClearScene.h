@@ -69,4 +69,5 @@ private:
 	UiPanel distributionPanel_;
 	std::unique_ptr<KamataEngine::Sprite> selectedRow_;
 	std::unique_ptr<KamataEngine::Sprite> graphBaseline_;
+	std::unique_ptr<KamataEngine::Sprite> xboxReturnGuide_;
 };

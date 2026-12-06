@@ -9,6 +9,7 @@
 #include "CameraController.h"
 #include "Effects.h"
 #include "Player.h"
+#include "XboxController.h"
 
 using namespace KamataEngine;
 
@@ -111,11 +112,20 @@ void TutorialScene::InitializeGuide() {
 		controlLabels_[index]->SetSize({size.x * 0.5f, size.y * 0.5f});
 	}
 	const uint32_t numberTexture = TextureManager::Load("Image/Number.png");
+	constexpr std::array<const char*, 4> xboxControlPaths{{
+		"Image/XboxA.png", "Image/ositamama.png", "Image/XboxMove.png", "Image/XboxX.png"
+	}};
+	for (std::size_t index = 0; index < xboxControlPaths.size(); ++index) {
+		xboxControlLabels_[index].reset(Sprite::Create(TextureManager::Load(xboxControlPaths[index]), {}));
+		const Vector2 size = xboxControlLabels_[index]->GetSize();
+		xboxControlLabels_[index]->SetSize({size.x * 0.5f, size.y * 0.5f});
+	}
 	stepNumber_.reset(Sprite::Create(numberTexture, {}));
 	stepNumber_->SetSize({32.0f, 32.0f});
 	// 既存画像にない課題の説明も、同じImageフォルダーのPNGとして読み込む。
 	const uint32_t textTexture = TextureManager::Load("Image/TutorialText.png");
 	guideTextTexture_ = textTexture;
+	xboxGuideTextTexture_ = TextureManager::Load("Image/XboxTutorialText.png");
 	completeFooterTexture_ = TextureManager::Load("Image/TutorialCompleteFooter.png");
 	guideText_.reset(Sprite::Create(textTexture, {}));
 	guideFooter_.reset(Sprite::Create(textTexture, {}));
@@ -275,6 +285,7 @@ void TutorialScene::ResolvePlayerBossContact() {
 }
 
 void TutorialScene::ShowBossSelfHit(const std::vector<Vector3>& cutPositions) {
+	XboxController::GetInstance().Vibrate(XboxController::Feedback::BossDamage);
 	boss_->RequestDamageFlash();
 	boss_->RequestPulse(0.3f, 0.2f);
 	cameraController_->RequestShake(0.5f, 14.0f);
@@ -309,7 +320,7 @@ void TutorialScene::Update() {
 	const float deltaTime = std::clamp(std::chrono::duration<float>(now - previousTime_).count(), 0.0f, 0.05f);
 	previousTime_ = now;
 	const Input* input = Input::GetInstance();
-	if (input->TriggerKey(DIK_R)) {
+	if (input->TriggerKey(DIK_R) || XboxController::GetInstance().IsTriggered(XboxController::Action::PracticeRetry)) {
 		if (boss_) {
 			BeginBossPractice();
 		}
@@ -320,7 +331,7 @@ void TutorialScene::Update() {
 	}
 	if (step_ == Step::kComplete) {
 		// 本編への決定に使ったSpaceで、同時に練習用の雪玉を作らないよう先に判定する。
-		if (input->TriggerKey(DIK_SPACE)) {
+		if (input->TriggerKey(DIK_SPACE) || XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
 			tutorial_ = true;
 			return;
 		}
@@ -366,6 +377,11 @@ void TutorialScene::UpdatePractice(float deltaTime, bool checkStep) {
 	}
 	std::vector<Snow::EffectEvent> events;
 	player_->DrainSnowEffectEvents(events);
+	for (const auto& event : events) {
+		if (event.type == Snow::EffectType::kMaxSize) {
+			XboxController::GetInstance().Vibrate(XboxController::Feedback::SnowMaxSize);
+		}
+	}
 	if (checkStep) {
 		UpdateStep(previousPosition, events);
 	}
@@ -486,6 +502,8 @@ float TutorialScene::GetStepProgress() const {
 }
 
 void TutorialScene::UpdateGuide() {
+	const bool xboxConnected = XboxController::GetInstance().IsConnected();
+	auto& controlLabels = xboxConnected ? xboxControlLabels_ : controlLabels_;
 	// スプライトの座標系はエンジンの基準解像度。
 	constexpr Vector2 guidePosition{
 		(WinApp::kWindowWidth - kGuideWidth) * 0.5f,
@@ -494,18 +512,19 @@ void TutorialScene::UpdateGuide() {
 	guide_->SetPosition(guidePosition);
 	guide_->SetSize({kGuideWidth, kGuideHeight});
 	guideText_->SetPosition({guidePosition.x + 32.0f, guidePosition.y + 48.0f});
+	guideText_->SetTextureHandle(xboxConnected ? xboxGuideTextTexture_ : guideTextTexture_);
 	guideText_->SetTextureRect({0.0f, static_cast<float>(step_) * kGuideTextHeight},
 	                           {kGuideTextWidth, kGuideTextHeight});
 	guideText_->SetSize({kGuideTextWidth, kGuideTextHeight});
 	guideFooter_->SetPosition({guidePosition.x + 32.0f, guidePosition.y + 160.0f});
-	if (step_ == Step::kComplete) {
+	if (step_ == Step::kComplete && !xboxConnected) {
 		// 旧アトラス内のEnter案内は使わず、Space案内の画像へ切り替える。
 		guideFooter_->SetTextureHandle(completeFooterTexture_);
 		guideFooter_->SetTextureRect({}, {2816.0f, 64.0f});
 	}
 	else {
-		const int footerIndex = boss_ ? 1 : 0;
-		guideFooter_->SetTextureHandle(guideTextTexture_);
+		const int footerIndex = step_ == Step::kComplete ? 2 : (boss_ ? 1 : 0);
+		guideFooter_->SetTextureHandle(xboxConnected ? xboxGuideTextTexture_ : guideTextTexture_);
 		guideFooter_->SetTextureRect({0.0f, kGuideTextHeight * kGuideCardCount +
 			static_cast<float>(footerIndex) * kGuideFooterHeight}, {kGuideTextWidth, kGuideFooterHeight});
 	}
@@ -537,12 +556,12 @@ void TutorialScene::UpdateGuide() {
 		break;
 	}
 	float controlX = guidePosition.x + 88.0f;
-	for (std::size_t index = 0; index < controlLabels_.size(); ++index) {
+	for (std::size_t index = 0; index < controlLabels.size(); ++index) {
 		// 操作画像の横幅が大きい課題でも、達成表示と重ならないようにする。
 		visibleControlLabels_[index] = visibleControlLabels_[index] && successRemainingSeconds_ <= 0.0f;
 		if (visibleControlLabels_[index]) {
-			controlLabels_[index]->SetPosition({controlX, guidePosition.y + 12.0f});
-			controlX += controlLabels_[index]->GetSize().x + 16.0f;
+			controlLabels[index]->SetPosition({controlX, guidePosition.y + 12.0f});
+			controlX += controlLabels[index]->GetSize().x + 16.0f;
 		}
 	}
 	successLabel_->SetPosition({guidePosition.x + kGuideWidth - 352.0f, guidePosition.y + 12.0f});
@@ -595,7 +614,8 @@ void TutorialScene::Draw() {
 	}
 	for (std::size_t index = 0; index < controlLabels_.size(); ++index) {
 		if (visibleControlLabels_[index]) {
-			controlLabels_[index]->Draw();
+			const auto& labels = XboxController::GetInstance().IsConnected() ? xboxControlLabels_ : controlLabels_;
+			labels[index]->Draw();
 		}
 	}
 	progressBackground_->Draw();
