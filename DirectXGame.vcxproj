@@ -202,6 +202,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClCompile Include="TutorialScene.cpp" />
     <ClCompile Include="BitmapFont.cpp" />
     <ClCompile Include="HealthHud.cpp" />
+    <ClCompile Include="XboxController.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AttackWarning.h" />
@@ -229,6 +230,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClInclude Include="UiStyle.h" />
     <ClInclude Include="UiPanel.h" />
     <ClInclude Include="SceneBgm.h" />
+    <ClInclude Include="XboxController.h" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Boss.h" />

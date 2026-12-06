@@ -80,12 +80,14 @@ private:
 	uint32_t whiteTexture_ = 0;
 	uint32_t guideTextTexture_ = 0;
 	uint32_t completeFooterTexture_ = 0;
+	uint32_t xboxGuideTextTexture_ = 0;
 	std::unique_ptr<KamataEngine::Sprite> guide_;
 	std::unique_ptr<KamataEngine::Sprite> guideText_;
 	std::unique_ptr<KamataEngine::Sprite> guideFooter_;
 	std::unique_ptr<KamataEngine::Sprite> stepNumber_;
 	// Space・押したまま・移動・Eキーは Resources/Image の既存画像を使う。
 	std::array<std::unique_ptr<KamataEngine::Sprite>, 4> controlLabels_;
+	std::array<std::unique_ptr<KamataEngine::Sprite>, 4> xboxControlLabels_;
 	std::array<bool, 4> visibleControlLabels_{};
 	std::unique_ptr<KamataEngine::Sprite> successLabel_;
 	std::unique_ptr<KamataEngine::Sprite> progressBackground_;

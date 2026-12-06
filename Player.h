@@ -3,7 +3,6 @@
 #include <list>
 #include <vector>
 #include "Snow.h"
-#include "XInput.h"
 
 #include "MapCollider.h"
 
@@ -114,5 +113,4 @@ private:
 	Vector3 spawnPosition_ = {0.0f, 0.5f, -4.0f};
 	// snows_ の要素があるかどうかを保持するフラグ。snows_ の要素がある場合は true、ない場合は false
 	bool snowsHave = false;
-	size_t numberOfJoysticks = 0; // 接続されているジョイスティックの数	
 };

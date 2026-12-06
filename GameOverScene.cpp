@@ -1,5 +1,7 @@
 ﻿#include "GameOverScene.h"
 
+#include "XboxController.h"
+
 using namespace KamataEngine;
 
 void GameOverScene::Initialize() {
@@ -7,6 +9,8 @@ void GameOverScene::Initialize() {
 	panel_.Initialize({32.0f, 96.0f}, {1216.0f, 208.0f});
 	controlsGuide_.reset(Sprite::Create(TextureManager::Load("Image/GameOverControls.png"), {48.0f, 248.0f}));
 	controlsGuide_->SetSize({1056.0f, 32.0f});
+	xboxControlsGuide_.reset(Sprite::Create(TextureManager::Load("Image/XboxGameOverControls.png"), {48.0f, 248.0f}));
+	xboxControlsGuide_->SetSize({1056.0f, 32.0f});
 	retryRequested_ = false;
 	titleRequested_ = false;
 	// ゲームオーバーBGM: WAVのパス・音量・ループ。例: "sound/GameOverBGM.wav"。空欄は無音。
@@ -15,9 +19,9 @@ void GameOverScene::Initialize() {
 
 void GameOverScene::Update() {
 	const Input* input = Input::GetInstance();
-	if (input->TriggerKey(DIK_R)) {
+	if (input->TriggerKey(DIK_R) || XboxController::GetInstance().IsTriggered(XboxController::Action::RetryOrSkip)) {
 		retryRequested_ = true;
-	} else if (input->TriggerKey(DIK_SPACE)) {
+	} else if (input->TriggerKey(DIK_SPACE) || XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
 		titleRequested_ = true;
 	}
 }
@@ -27,7 +31,11 @@ void GameOverScene::Draw() {
 	font_.Print("THE BOSS HIT YOU", 48.0f, 190.0f);
 	Sprite::PreDraw();
 	panel_.Draw();
-	controlsGuide_->Draw();
+	if (XboxController::GetInstance().IsConnected()) {
+		xboxControlsGuide_->Draw();
+	} else {
+		controlsGuide_->Draw();
+	}
 	font_.DrawAll();
 	Sprite::PostDraw();
 }

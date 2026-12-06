@@ -24,6 +24,7 @@
     <ClCompile Include="IIcicles.cpp" />
     <ClCompile Include="BitmapFont.cpp" />
     <ClCompile Include="HealthHud.cpp" />
+    <ClCompile Include="XboxController.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BossTail.h" />
@@ -52,5 +53,6 @@
     <ClInclude Include="UiStyle.h" />
     <ClInclude Include="UiPanel.h" />
     <ClInclude Include="SceneBgm.h" />
+    <ClInclude Include="XboxController.h" />
   </ItemGroup>
 </Project>

@@ -8,6 +8,7 @@
 #include "Boss.h"
 #include "Effects.h"
 #include "GameMath.h"
+#include "XboxController.h"
 
 using namespace KamataEngine;
 
@@ -79,6 +80,10 @@ void TitleScene::Initialize() {
 	startGuide_->SetSize({704.0f, 32.0f});
 	skipGuide_.reset(Sprite::Create(TextureManager::Load("Image/TitleSkipGuide.png"), {288.0f, 640.0f}));
 	skipGuide_->SetSize({704.0f, 32.0f});
+	xboxStartGuide_.reset(Sprite::Create(TextureManager::Load("Image/XboxTitleStart.png"), {288.0f, 584.0f}));
+	xboxStartGuide_->SetSize({704.0f, 32.0f});
+	xboxSkipGuide_.reset(Sprite::Create(TextureManager::Load("Image/XboxTitleSkip.png"), {288.0f, 640.0f}));
+	xboxSkipGuide_->SetSize({704.0f, 32.0f});
 	// タイトルBGM: WAVのパス・音量・ループ。例: "sound/TitleBGM.wav"。空欄は無音。
 	bgm_.Play("", 0.5f, true);
 }
@@ -159,11 +164,13 @@ void TitleScene::Update() {
 	cameraController_.UpdateShakeOnly(fixedCameraPosition_);
 
 	// 前の画面で押していたSpaceの長押しでは進めず、タイトルで押した瞬間に進む。
-	if (Input::GetInstance()->TriggerKey(DIK_SPACE)) {
+	if (Input::GetInstance()->TriggerKey(DIK_SPACE) ||
+		XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
 		finished_ = true;
 		titleScene = false;
 	}
-	else if (Input::GetInstance()->TriggerKey(DIK_R)) {
+	else if (Input::GetInstance()->TriggerKey(DIK_R) ||
+		XboxController::GetInstance().IsTriggered(XboxController::Action::RetryOrSkip)) {
 		skip_ = true;
 		titleScene = false;
 	}
@@ -469,8 +476,13 @@ void TitleScene::Draw() {
 	Model::PostDraw();
 	Sprite::PreDraw();
 	navigationPanel_.Draw();
-	startGuide_->Draw();
-	skipGuide_->Draw();
+	if (XboxController::GetInstance().IsConnected()) {
+		xboxStartGuide_->Draw();
+		xboxSkipGuide_->Draw();
+	} else {
+		startGuide_->Draw();
+		skipGuide_->Draw();
+	}
 	Sprite::PostDraw();
 }
 

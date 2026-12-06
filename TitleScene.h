@@ -144,4 +144,6 @@ private:
 	UiPanel navigationPanel_;
 	std::unique_ptr<Sprite> startGuide_;
 	std::unique_ptr<Sprite> skipGuide_;
+	std::unique_ptr<Sprite> xboxStartGuide_;
+	std::unique_ptr<Sprite> xboxSkipGuide_;
 };
