@@ -1,4 +1,4 @@
-﻿#include <KamataEngine.h>
+#include <KamataEngine.h>
 #include <Windows.h>
 #include <cmath>
 
@@ -30,9 +30,7 @@ enum class Scene {
 	kGameOver,
 };
 
-Ranking ranking_{};
-// ランキングの送り先。ゴルフのゲーム（"golf"）と記録が混ざらないよう、このゲーム用のIDにする。
-// 値はクリア時間のミリ秒。
+Ranking ranking_{}; // 値はクリア時間のミリ秒。
 constexpr auto kRankingGameId = "snowball";
 constexpr auto kRankingStageId = "boss_clear_ms";
 //現在のシーン(型)
@@ -46,7 +44,7 @@ float ClearTime_;
 
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
-	Initialize(L"Top Down Player");
+	Initialize(L"2249_雪喰いさま");
 	{
 		//DirectXCommonインスタンスの取得
 		DirectXCommon* dxCommon = DirectXCommon::GetInstance();

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <KamataEngine.h>
 #include <array>
 #include <chrono>
@@ -209,7 +209,7 @@ private:
 
 	void SpawnLightFlash(const Vector3& position, const PointLightFlashSettings& settings);
 	void UpdateBossChargeLight();
-
+	void UpdateBossRushChargeLight();
 	// 色・明るさ・届く距離・寿命の調節箇所。描画や衝突の値とは独立させる。
 	PointLightFlashSettings bossHitLight_{
 		{1.5f, 0.2f, 0.2f},
@@ -232,7 +232,11 @@ private:
 	} bossChargeLightSettings_;
 
 
-	enum class BossChargeLight { kNone, kHead, kTail };
+	float rushMaxRadius = 5.0f;
+	float rushRadiusShrinkPerSecond = 1.0f; // 突進中だけ、1秒あたりに縮める光の半径。
+	float bossRushLightSeconds_ = 0.0f; // 構えの経過時間とは分け、突進開始で0へ戻す。
+
+	enum class BossChargeLight { kNone, kHead, kTail, kRush };
 
 	BossChargeLight bossChargeLight_ = BossChargeLight::kNone;
 	float bossChargeSeconds_ = 0.0f;

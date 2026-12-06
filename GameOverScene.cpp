@@ -9,6 +9,8 @@ void GameOverScene::Initialize() {
 	controlsGuide_->SetSize({1056.0f, 32.0f});
 	retryRequested_ = false;
 	titleRequested_ = false;
+	// ゲームオーバーBGM: WAVのパス・音量・ループ。例: "sound/GameOverBGM.wav"。空欄は無音。
+	bgm_.Play("", 0.5f, true);
 }
 
 void GameOverScene::Update() {

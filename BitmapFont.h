@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "UiStyle.h"
 
@@ -21,10 +22,10 @@ public:
 	static float MeasureText(const std::string& text, float scale = 1.0f);
 
 private:
-	// GenerateBitmapFont.ps1 の出力仕様と揃える。ASCIIの空白～チルダを16列に配置する。
-	static constexpr int kFirstCharacter = 32;
-	static constexpr int kLastCharacter = 126;
-	static constexpr int kAtlasColumns = 16;
+	// タイム・順位・割合と、ゲームオーバーの文言に使う文字だけを収録する。
+	// GenerateBitmapFont.ps1 もこの一覧と寸法を読み、同じ順に画像化する。
+	static constexpr std::string_view kCharacters = "0123456789./%ABEGHIMORSTUVY";
+	static constexpr int kAtlasColumns = 10;
 	static constexpr float kCellWidth = 32.0f;
 	static constexpr float kCellHeight = 48.0f;
 	// エンジンの1フレーム1024 Sprite制限に、HUDとランキングの棒の分を残す。

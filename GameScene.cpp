@@ -1,4 +1,4 @@
-#include "GameScene.h"
+﻿#include "GameScene.h"
 
 #include <algorithm>
 #include <cmath>
@@ -249,6 +249,7 @@ void GameScene::Initialize() {
 	input = Input::GetInstance();
 	InitializePlayerLighting();
 	clearTime = 0.0f;
+	bossRushLightSeconds_ = 0.0f;
 
 	// CSV のマップチップからブロックを生成する。
 	mapChipField_.LoadMapChipCSV("Resources/floor.csv");
@@ -428,7 +429,8 @@ void GameScene::ProcessBossSoundEvents() {
 			PlaySceneSound(SoundId::kBossRushCharge);
 			break;
 		case Boss::SoundEvent::kRushStart:
-			bossChargeLight_ = BossChargeLight::kNone;
+			bossChargeLight_ = BossChargeLight::kRush;
+			bossRushLightSeconds_ = 0.0f;
 			StopSceneSound(SoundId::kBossRushCharge);
 			PlaySceneSound(SoundId::kBossRush);
 			break;
@@ -1116,9 +1118,16 @@ void GameScene::UpdateLightEffects(float deltaTime) {
 	if (bossChargeLight_ != BossChargeLight::kNone) {
 		bossChargeSeconds_ += deltaTime;
 	}
+	if (bossChargeLight_ == BossChargeLight::kRush) {
+		bossRushLightSeconds_ += deltaTime;
+	}
 }
 
 void GameScene::UpdateBossChargeLight() {
+	// 同じ点光源0を使うため、突進中は専用処理だけが有効・無効を設定する。
+	if (bossChargeLight_ == BossChargeLight::kRush) {
+		return;
+	}
 	const bool active = bossChargeLight_ != BossChargeLight::kNone && ending_ == Ending::kNone && !boss_->IsDead();
 	playerLightGroup_->SetPointLightActive(0, active);
 	if (!active) {
@@ -1140,8 +1149,39 @@ void GameScene::UpdateBossChargeLight() {
 	playerLightGroup_->SetPointLightDecay(0, (std::max)(settings.decay, 0.001f));
 }
 
+void GameScene::UpdateBossRushChargeLight() {
+	// 他の技の光を、後からSetPointLightActive(false)で打ち消さない。
+	if (bossChargeLight_ != BossChargeLight::kRush) {
+		return;
+	}
+	const bool active = ending_ == Ending::kNone && !boss_->IsDead();
+	playerLightGroup_->SetPointLightActive(0, active);
+	if (!active) {
+		return;
+	}
+	const BossChargeLightSettings& settings = bossChargeLightSettings_;
+	Vector3 position = boss_->GetWorldTransform().translation_;
+	if (bossChargeLight_ == BossChargeLight::kTail && boss_->GetTailCount() > 0) {
+		position = boss_->GetTailPos(boss_->GetTailCount() - 1);
+	}
+	position.y += settings.heightOffset;
+	const float rise = std::clamp(bossChargeSeconds_ / (std::max)(settings.riseSeconds, 0.001f), 0.0f, 1.0f);
+	const float wave = 0.5f + 0.5f * std::cos(kTwoPi * bossChargeSeconds_ / (std::max)(settings.pulseSeconds, 0.001f));
+	const float pulse = 1.0f - std::clamp(settings.pulseAmount, 0.0f, 1.0f) * wave;
+	playerLightGroup_->SetPointLightPos(0, position);
+	playerLightGroup_->SetPointLightColor(0, settings.color);
+	playerLightGroup_->SetPointLightIntensity(0, std::lerp(settings.minIntensity, settings.maxIntensity, rise) * pulse);
+	// 色・明るさ・脈動・追従位置は共通処理のまま。突進中の経過時間で半径だけ縮める。
+	const float minRadius = (std::max)(0.0f, settings.Minradius);
+	const float startRadius = (std::max)(rushMaxRadius, minRadius);
+	const float shrinkSpeed = (std::max)(0.0f, rushRadiusShrinkPerSecond);
+	playerLightGroup_->SetPointLightRadius(0, (std::max)(minRadius, startRadius - bossRushLightSeconds_ * shrinkSpeed));
+	playerLightGroup_->SetPointLightDecay(0, (std::max)(settings.decay, 0.001f));
+}
+
 void GameScene::UpdateLighting() {
 	UpdateBossChargeLight();
+	UpdateBossRushChargeLight();
 	for (std::size_t slot = 0; slot < lightFlashes_.size(); ++slot) {
 		const int index = kFlashLightStart + static_cast<int>(slot);
 		const PointLightFlash& flash = lightFlashes_[slot];

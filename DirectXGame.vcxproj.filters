@@ -51,5 +51,6 @@
     <ClInclude Include="HealthHud.h" />
     <ClInclude Include="UiStyle.h" />
     <ClInclude Include="UiPanel.h" />
+    <ClInclude Include="SceneBgm.h" />
   </ItemGroup>
 </Project>

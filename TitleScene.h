@@ -8,6 +8,7 @@
 #include "KamataEngine.h"
 #include "MapChipField.h"
 #include "Snow.h"
+#include "SceneBgm.h"
 #include "UiPanel.h"
 class Boss;
 class Effects;
@@ -33,6 +34,7 @@ public:
 	void UpdatePractice(float deltaTime, bool checkStep);
 
 private:
+	SceneBgm bgm_;
 	static constexpr float kBossUpdateStep = 1.0f / 60.0f;
 	static constexpr float kPhysicsStep = 1.0f / 120.0f;
 

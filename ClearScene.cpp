@@ -66,6 +66,8 @@ void ClearScene::Initialize(const float ClearTime, const Ranking* ranking, int c
 	for (std::unique_ptr<Sprite>& bar : bars_) {
 		bar.reset(Sprite::Create(texture, {kGraphLeft, kGraphBottom}, kBarColor));
 	}
+	// クリアBGM: WAVのパス・音量・ループ。例: "sound/ClearBGM.wav"。空欄は無音。
+	bgm_.Play("", 0.5f, true);
 }
 
 ClearScene::~ClearScene() {

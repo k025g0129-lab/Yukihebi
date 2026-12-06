@@ -228,6 +228,7 @@ xcopy "$(ProjectDir)..\External\KamataEngine\shaders" "$(ProjectDir)Resources\En
     <ClInclude Include="HealthHud.h" />
     <ClInclude Include="UiStyle.h" />
     <ClInclude Include="UiPanel.h" />
+    <ClInclude Include="SceneBgm.h" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Boss.h" />

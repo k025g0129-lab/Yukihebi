@@ -2,6 +2,7 @@
 #include <KamataEngine.h>
 #include "BitmapFont.h"
 #include "UiPanel.h"
+#include "SceneBgm.h"
 
 class GameOverScene {
 public:
@@ -12,6 +13,7 @@ public:
 	bool IsTitleRequested() const { return titleRequested_; }
 
 private:
+	SceneBgm bgm_;
 	bool retryRequested_ = false;
 	bool titleRequested_ = false;
 	BitmapFont font_;
