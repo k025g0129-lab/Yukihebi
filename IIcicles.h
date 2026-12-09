@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <KamataEngine.h>
 #include <algorithm>
 #include "AttackWarning.h"
@@ -11,6 +11,7 @@ public:
 	void Update(float deltaTime);
 	void Draw();
 	bool IsDead() { return isDead_; };
+	bool IsGrounded() const { return worldTransform_.translation_.y <= kGroundY; }
 
 	Vector3 GetPos() { return worldTransform_.translation_; };
 	Vector3 GetHalfSize() { return halfSize; };

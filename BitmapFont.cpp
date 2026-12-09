@@ -29,9 +29,12 @@ void BitmapFont::Print(const std::string& text, float x, float y, float scale) {
 		if (glyphCount_ >= kMaxGlyphCount) {
 			break;
 		}
-		// 今回置き換える表示はすべてASCII。未収録文字は範囲外を参照せず ? にする。
-		const int code = character >= kFirstCharacter && character <= kLastCharacter ? character : '?';
-		const int index = code - kFirstCharacter;
+		// ASCII番号ではなく、実際に画像化した文字の並びから切り出し位置を求める。
+		// 表示文言を増やす場合は kCharacters に追記し、文字画像も再生成する。
+		const std::size_t index = kCharacters.find(static_cast<char>(character));
+		if (index == std::string_view::npos) {
+			continue;
+		}
 		if (glyphCount_ == glyphs_.size()) {
 			glyphs_.emplace_back(Sprite::Create(texture_, {}));
 		}
@@ -47,14 +50,17 @@ void BitmapFont::Print(const std::string& text, float x, float y, float scale) {
 }
 
 float BitmapFont::CharacterAdvance(unsigned char character) {
-	if (character >= '0' && character <= '9') {
-		return 12.0f;
-	}
 	if (character == ' ') {
 		return 8.0f;
 	}
+	if (kCharacters.find(static_cast<char>(character)) == std::string_view::npos) {
+		return 0.0f;
+	}
+	if (character >= '0' && character <= '9') {
+		return 12.0f;
+	}
 	switch (character) {
-	case '.': case ',': case ':': case ';': case '!': case '|':
+	case '.':
 		return 6.0f;
 	default:
 		return kFontWidth;

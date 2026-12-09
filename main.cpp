@@ -8,6 +8,7 @@
 #include "Ranking.h"
 #include "TitleScene.h"
 #include "TutorialScene.h"
+#include "XboxController.h"
 using namespace KamataEngine;
 
 //タイトルシーンのインスタンス作成
@@ -30,9 +31,7 @@ enum class Scene {
 	kGameOver,
 };
 
-Ranking ranking_{};
-// ランキングの送り先。ゴルフのゲーム（"golf"）と記録が混ざらないよう、このゲーム用のIDにする。
-// 値はクリア時間のミリ秒。
+Ranking ranking_{}; // 値はクリア時間のミリ秒。
 constexpr auto kRankingGameId = "snowball";
 constexpr auto kRankingStageId = "boss_clear_ms";
 //現在のシーン(型)
@@ -46,7 +45,8 @@ float ClearTime_;
 
 // Windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
-	Initialize(L"Top Down Player");
+	Initialize(L"2249_雪喰いさま");
+	XboxController::GetInstance().Update();
 	{
 		//DirectXCommonインスタンスの取得
 		DirectXCommon* dxCommon = DirectXCommon::GetInstance();
@@ -63,6 +63,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 		while (!Update()) {
+			XboxController::GetInstance().Update();
 			// 通信の完了はどのシーンでも受け取る。ゲーム中だけ呼ぶと、
 			// クリア画面へ移った後に送信結果と再取得が処理されない。
 			ranking_.Update();
@@ -107,12 +108,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	delete tutorialScene;
 	tutorialScene = nullptr;
 
+	XboxController::GetInstance().StopVibration();
 	Finalize();
 	return 0;
 }
 
 //シーン切り替えの処理
 void ChangeScene() {
+	const Scene previousScene = scene;
 	switch (scene) {
 	case Scene::kTitle:
 		if (titleScene->IsFinished()) {
@@ -215,6 +218,9 @@ void ChangeScene() {
 			}
 		}
 		break;
+	}
+	if (scene != previousScene) {
+		XboxController::GetInstance().ResetForScene();
 	}
 }
 

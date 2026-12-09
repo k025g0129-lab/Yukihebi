@@ -2,8 +2,6 @@
 #include "GameMath.h"
 
 void IIcicles::Initialize(Model* model, const Camera* camera, Vector3& setPos) {
-	assert(model);
-
 	camera_ = camera;
 	model_ = model;
 	worldTransform_.Initialize();
@@ -18,17 +16,14 @@ void IIcicles::Initialize(Model* model, const Camera* camera, Vector3& setPos) {
 	isDead_ = false;
 	velocityY_ = 0.0f;
 
-	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_, worldTransform_.translation_);
+	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_,
+	                                             worldTransform_.translation_);
 	worldTransform_.TransferMatrix();
 
 	attackWarning.Initialize(model_);
-
-
 }
 
 void IIcicles::Update(float deltaTime) {
-
-
 	// 落下
 	if (worldTransform_.translation_.y > kGroundY) {
 		icicleT += 1.0f / 60.0f;
@@ -52,12 +47,12 @@ void IIcicles::Update(float deltaTime) {
 
 	attackWarning.Update(worldTransform_.translation_, halfSize.x * 1.6f, icicleT);
 
-	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_, worldTransform_.translation_);
+	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_,
+	                                             worldTransform_.translation_);
 	worldTransform_.TransferMatrix();
-
 }
 
-void IIcicles::Draw() { 
+void IIcicles::Draw() {
 	if (worldTransform_.translation_.y > kGroundY) {
 		attackWarning.Draw(*camera_);
 	}

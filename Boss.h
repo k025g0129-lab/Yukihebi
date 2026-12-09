@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <KamataEngine.h>
 #include <algorithm>
 #include <algorithm>
@@ -63,6 +63,13 @@ class Boss {
 public:
 	enum class MovementMode { kCombat, kFollowOnly };
 
+	// 音声の読み込み・再生はSceneに任せ、Bossは動作が起きた瞬間だけを通知する。
+	enum class SoundEvent {
+		kRushCharge, kRushStart, kSweepCharge, kSweepStart,
+		kTailSlapCharge, kTailSlapSwing, kTailSlapImpact,
+		kIcicleSpawn, kIcicleImpact, kAttackEnd
+	};
+
 	// 出現時の姿勢・胴体の配置。未指定なら本編と同じ初期状態になる。
 	struct SpawnSettings {
 		Vector3 position = {0.0f, 0.5f, 0.0f};
@@ -80,6 +87,9 @@ public:
 	void Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player, const SpawnSettings& settings);
 	void Update(float deltaTime);
 	void Draw();
+	// 撃破演出用。頭と壊れた節を描かず、まだ壊れていない胴体だけ残す。
+	void DrawDefeat(std::size_t destroyedTailCount);
+	void DrainSoundEvents(std::vector<SoundEvent>& events);
 
 	//ビヘイビア
 	void BehaviorRequest();
@@ -216,6 +226,7 @@ private:
 	float pulseDuration_ = 0.0f;
 	float pulseAmount_ = 0.0f;
 	std::vector<Vector3> removedTailPositions_;
+	std::vector<SoundEvent> soundEvents_;
 	static constexpr float kDamageFlashSeconds = 0.15f;
 	// シェーダーは色を乗算するので、1より大きい値で白く飛ばす。
 	static constexpr Vector4 kFlashColor = {3.0f, 3.0f, 3.0f, 1.0f};

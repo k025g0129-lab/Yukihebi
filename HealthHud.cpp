@@ -2,8 +2,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <filesystem>
-#include <system_error>
 
 using namespace KamataEngine;
 
@@ -20,11 +18,8 @@ void HealthHud::Initialize(int playerMaxHp, const Settings& settings) {
 	bossPanel_.Initialize(settings_.bossPanelPosition, settings_.bossPanelSize);
 	font_.Initialize();
 	InitializeLabels();
-	// 存在しない画像をTextureManagerへ渡すと読み込みエラーになるので、先に確認する。
-	std::error_code error;
-	hasHeartImage_ = !settings_.heartTexturePath.empty() &&
-		std::filesystem::is_regular_file(std::filesystem::path("Resources") / settings_.heartTexturePath, error);
-	heartTexture_ = hasHeartImage_ ? TextureManager::Load(settings_.heartTexturePath) : whiteTexture;
+	// 仮素材もPNGとして配置し、HP1個につき画像1枚を表示する。
+	heartTexture_ = TextureManager::Load(settings_.heartTexturePath);
 	CreateHearts(playerMaxHp);
 
 	const Vector2 position = settings_.bossBarPosition;
@@ -41,32 +36,14 @@ void HealthHud::Initialize(int playerMaxHp, const Settings& settings) {
 void HealthHud::CreateHearts(int playerMaxHp) {
 	hearts_.clear();
 	hearts_.resize(static_cast<std::size_t>((std::max)(0, playerMaxHp)));
-	// 7x6マスのハート。画像を用意するまでの仮表示で、ゲームの体力には影響しない。
-	// x / y / 幅 / 高さ。最上段だけ二つに分けてハートのくぼみを作る。
-	constexpr std::array<Vector4, kPlaceholderParts> rectangles{{
-		{1.0f, 0.0f, 2.0f, 1.0f}, {4.0f, 0.0f, 2.0f, 1.0f},
-		{0.0f, 1.0f, 7.0f, 2.0f}, {1.0f, 3.0f, 5.0f, 1.0f},
-		{2.0f, 4.0f, 3.0f, 1.0f}, {3.0f, 5.0f, 1.0f, 1.0f}
-	}};
 	for (std::size_t index = 0; index < hearts_.size(); ++index) {
 		const std::size_t columns = static_cast<std::size_t>(settings_.heartsPerRow);
 		const Vector2 position{
 			settings_.heartPosition.x + static_cast<float>(index % columns) * (settings_.heartSize.x + settings_.heartGap),
 			settings_.heartPosition.y + static_cast<float>(index / columns) * (settings_.heartSize.y + settings_.heartGap)
 		};
-		Heart& heart = hearts_[index];
-		if (hasHeartImage_) {
-			heart[0].reset(Sprite::Create(heartTexture_, position));
-			heart[0]->SetSize(settings_.heartSize);
-			continue;
-		}
-		const Vector2 cell{settings_.heartSize.x / 7.0f, settings_.heartSize.y / 6.0f};
-		for (std::size_t part = 0; part < rectangles.size(); ++part) {
-			const Vector4& rectangle = rectangles[part];
-			heart[part].reset(Sprite::Create(heartTexture_,
-			                               {position.x + rectangle.x * cell.x, position.y + rectangle.y * cell.y}));
-			heart[part]->SetSize({rectangle.z * cell.x, rectangle.w * cell.y});
-		}
+		hearts_[index].reset(Sprite::Create(heartTexture_, position));
+		hearts_[index]->SetSize(settings_.heartSize);
 	}
 }
 
@@ -89,14 +66,10 @@ void HealthHud::Draw(int playerHp, int playerMaxHp, int bossHp, int bossMaxHp, f
 	bossPanel_.Draw();
 	const int hp = std::clamp(playerHp, 0, maxHp);
 	for (std::size_t index = 0; index < hearts_.size(); ++index) {
-		const Vector4 fullColor = hasHeartImage_ ? settings_.fullHeartColor : settings_.placeholderHeartColor;
-		const Vector4 color = index < static_cast<std::size_t>(hp) ? fullColor : settings_.emptyHeartColor;
-		for (const auto& part : hearts_[index]) {
-			if (part) {
-				part->SetColor(color);
-				part->Draw();
-			}
-		}
+		const Vector4 color = index < static_cast<std::size_t>(hp)
+			? settings_.fullHeartColor : settings_.emptyHeartColor;
+		hearts_[index]->SetColor(color);
+		hearts_[index]->Draw();
 	}
 
 	bossBarBorder_->Draw();

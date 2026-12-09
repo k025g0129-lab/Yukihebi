@@ -6,6 +6,7 @@
 #include "Ranking.h"
 #include "BitmapFont.h"
 #include "UiPanel.h"
+#include "SceneBgm.h"
 
 class ClearScene {
 public:
@@ -26,6 +27,7 @@ public:
 	bool IsClear() const { return clearScened_; }
 
 private:
+	SceneBgm bgm_;
 	// 同じ画像でも表示箇所ごとにSpriteを持ち、位置やサイズを独立して設定する。
 	enum class LabelId {
 		kTime, kSeconds, kPlayer, kRank, kRanking, kTop, kLoading, kFailed, kNoRank,
@@ -67,4 +69,5 @@ private:
 	UiPanel distributionPanel_;
 	std::unique_ptr<KamataEngine::Sprite> selectedRow_;
 	std::unique_ptr<KamataEngine::Sprite> graphBaseline_;
+	std::unique_ptr<KamataEngine::Sprite> xboxReturnGuide_;
 };

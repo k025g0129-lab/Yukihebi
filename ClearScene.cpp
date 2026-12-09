@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <string>
+#include "XboxController.h"
 
 using namespace KamataEngine;
 
@@ -54,6 +55,9 @@ void ClearScene::Initialize(const float ClearTime, const Ranking* ranking, int c
 	CLEARImage = TextureManager::Load("Image/CLEARImage.png");
 	delete sprite;
 	sprite = Sprite::Create(CLEARImage, {0.0f, 0.0f});
+	// 土台画像のSpace案内を、Xbox接続中だけAボタンの画像で覆う。
+	xboxReturnGuide_.reset(Sprite::Create(TextureManager::Load("Image/XboxClearReturn.png"), {384.0f, 640.0f}));
+	xboxReturnGuide_->SetSize({512.0f, 68.0f});
 	// 白い1x1の画像を引き伸ばして棒にする。
 	const uint32_t texture = TextureManager::Load("white1x1.png");
 	summaryPanel_.Initialize({64.0f, 208.0f}, {552.0f, 248.0f});
@@ -66,6 +70,8 @@ void ClearScene::Initialize(const float ClearTime, const Ranking* ranking, int c
 	for (std::unique_ptr<Sprite>& bar : bars_) {
 		bar.reset(Sprite::Create(texture, {kGraphLeft, kGraphBottom}, kBarColor));
 	}
+	// クリアBGM: WAVのパス・音量・ループ。例: "sound/ClearBGM.wav"。空欄は無音。
+	bgm_.Play("", 0.5f, true);
 }
 
 ClearScene::~ClearScene() {
@@ -100,7 +106,8 @@ void ClearScene::DrawLabel(LabelId id, const Vector2& position, const Vector2& s
 
 void ClearScene::Update() {
 	// 次の画面へ進む操作はSpaceに統一する。
-	if (Input::GetInstance()->TriggerKey(DIK_SPACE)) {
+	if (Input::GetInstance()->TriggerKey(DIK_SPACE) ||
+		XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
 		clearScened_ = true;
 	}
 	UpdateGraph();
@@ -235,5 +242,8 @@ void ClearScene::Draw() {
 		PrintRightAligned(font_, slowTime, graphRight - 142.0f, axisY, 0.75f);
 	}
 	font_.DrawAll();
+	if (XboxController::GetInstance().IsConnected()) {
+		xboxReturnGuide_->Draw();
+	}
 	Sprite::PostDraw();
 }

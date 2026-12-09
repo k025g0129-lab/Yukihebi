@@ -1,11 +1,10 @@
-#include "Player.h"
+﻿#include "Player.h"
 
 #include <algorithm>
 #include <cmath>
 #include "GameMath.h"
 #include "MapChipField.h"
-XINPUT_STATE Xstate;
-XINPUT_STATE XpreState;
+#include "XboxController.h"
 Player::Player() = default;
 Player::~Player() = default;
 
@@ -41,6 +40,7 @@ void Player::Initialize(Model* moder, Model* snowModel, const Camera* camera) {
 	velocity_ = {};
 	hp_ = maxHp_;
 	damageInvincibilityRemaining_ = 0.0f;
+	isDashing_ = false;
 
 	// worldTransform_ の行列を更新
 	worldTransform_.matWorld_ = MakeAffineMatrix(
@@ -51,7 +51,6 @@ void Player::Initialize(Model* moder, Model* snowModel, const Camera* camera) {
 	// 色の初期化
 	color_.Initialize();
 	color_.SetColor({1.0f, 0.25f, 0.15f, 1.0f});
-	numberOfJoysticks = Input::GetInstance()->GetNumberOfJoysticks();
 	// 雪玉の初期化
 	snows_.clear();
 	snow_ = nullptr;
@@ -63,14 +62,14 @@ void Player::Update(float deltaTime) {
 	}
 	damageInvincibilityRemaining_ = (std::max)(0.0f, damageInvincibilityRemaining_ - deltaTime);
 	if (IsDead()) {
+		isDashing_ = false;
 		return;
 	}
-	Input::GetInstance()->GetJoystickState(0, Xstate);
-	Input::GetInstance()->GetJoystickStatePrevious(0, XpreState);
 	//==========================
 	// 入力処理
 	//==========================
 	const Input* input = Input::GetInstance();
+	const auto& controller = XboxController::GetInstance();
 	Vector3 direction{};
 
 
@@ -78,10 +77,9 @@ void Player::Update(float deltaTime) {
 	// 移動処理
 	//=========================
 
-	if (numberOfJoysticks > 0) {
-		direction.x += Xstate.Gamepad.sThumbLX / 32768.0f; // XZ平面の移動方向を決定する。左に移動する場合は、X軸方向に-1.0fを加算する。
-		direction.z += Xstate.Gamepad.sThumbLY / 32768.0f;
-	}
+	const Vector2 stick = controller.GetMoveVector();
+	direction.x = stick.x;
+	direction.z = stick.y;
 	if ((input->PushKey(DIK_A) || input->PushKey(DIK_LEFT))) {
 		direction.x -= 1.0f; // XZ平面の移動方向を決定する。左に移動する場合は、X軸方向に-1.0fを加算する。
 	}
@@ -99,6 +97,8 @@ void Player::Update(float deltaTime) {
 
 	// 斜め移動だけ速くならないよう、入力方向を正規化する。
 	const float lengthSquared = direction.x * direction.x + direction.z * direction.z; // XZ平面の長さの二乗を計算する。
+	// キーボードの最高速度は保ち、スティックは倒した量に応じてゆっくり歩ける。
+	const float moveStrength = (std::min)(1.0f, std::sqrt(lengthSquared));
 
 	// ==========================
 	// 移動処理
@@ -143,8 +143,12 @@ void Player::Update(float deltaTime) {
 	}
 	const float load = loadMass * pushLoadFactor_;
 	const float loadRatio = 1.0f / (1.0f + load);
+	// ダッシュにも雪玉の質量負荷を適用する。移動入力がない間はダッシュ扱いにしない。
+	isDashing_ = lengthSquared > 0.0f &&
+		(input->PushKey(dashKey_) || controller.IsHeld(XboxController::Action::Dash));
+	const float currentMoveSpeed = isDashing_ ? dashMoveSpeed_ : moveSpeed_;
 	const Vector3 targetVelocity = lengthSquared > 0.0f
-		                               ? facing_ * (moveSpeed_ * loadRatio)
+		                               ? facing_ * (currentMoveSpeed * loadRatio * moveStrength)
 		                               : Vector3{};
 	Vector3 horizontal = {velocity_.x, 0.0f, velocity_.z};
 	const Vector3 velocityDifference = targetVelocity - horizontal;
@@ -178,6 +182,8 @@ void Player::Update(float deltaTime) {
 	// 壁で止まった方向の速度を残すと、解放した雪玉に架空の勢いが伝わる。
 	velocity_.x = (worldTransform_.translation_.x - previousPosition.x) / deltaTime;
 	velocity_.z = (worldTransform_.translation_.z - previousPosition.z) / deltaTime;
+	// 壁に向かって入力しても、実際に動けていなければダッシュ音を出さない。
+	isDashing_ = isDashing_ && (velocity_.x * velocity_.x + velocity_.z * velocity_.z > 0.0f);
 	// 接触判定の結果、床に接している場合は、y方向の速度を0にする。
 	if ((collision.landing && verticalSpeed_ < 0.0f) ||
 		(collision.ceiling && verticalSpeed_ > 0.0f)) {
@@ -191,8 +197,7 @@ void Player::Update(float deltaTime) {
 	// ==========================
 
 	// 雪玉を生成する。すでに雪玉を持っている場合は、雪玉の位置を更新する。
-	if ((input->TriggerKey(DIK_SPACE)) || ((Xstate.Gamepad.wButtons & XINPUT_GAMEPAD_A) && !(XpreState.Gamepad.wButtons
-		& XINPUT_GAMEPAD_A)) && snow_ == nullptr) {
+	if ((input->TriggerKey(DIK_SPACE) || controller.IsTriggered(XboxController::Action::Snow)) && snow_ == nullptr) {
 		// 雪玉を生成する。snows_ に追加する。
 		snows_.emplace_back();
 		// 生成した雪玉を保持する。snows_ の最後の要素を取得する。
@@ -203,11 +208,12 @@ void Player::Update(float deltaTime) {
 		                  worldTransform_.scale_.x, MapChipField::kTopDownFloorTop, 0.0f, mapChipField_);
 		// 正面へ配置した後の位置で、生成の演出を通知する。
 		snow_->NotifyCreated();
+		XboxController::GetInstance().Vibrate(XboxController::Feedback::SnowCreate);
 	}
 
 	// Space中だけPlayerの正面へ押し続ける。離した後は雪玉自身の物理で転がる。
 	if (snow_ != nullptr) {
-		const bool holding = input->PushKey(DIK_SPACE); // 雪玉を持っているかどうか
+		const bool holding = input->PushKey(DIK_SPACE) || controller.IsHeld(XboxController::Action::Snow);
 		if (holding) {
 			snow_->UpdateHeld(worldTransform_.translation_, velocity_, worldTransform_.rotation_.y,
 			                  worldTransform_.scale_.x, MapChipField::kTopDownFloorTop, deltaTime, mapChipField_);
@@ -218,7 +224,7 @@ void Player::Update(float deltaTime) {
 		}
 	}
 	// Eキーで、手から離れた最も近い雪玉を向いている方向へ蹴る。
-	if (input->TriggerKey(kickKey_) && snow_ == nullptr) {
+	if ((input->TriggerKey(kickKey_) || controller.IsTriggered(XboxController::Action::Kick)) && snow_ == nullptr) {
 		Snow* nearest = nullptr;
 		float nearestDistanceSquared = 0.0f;
 		for (Snow& snow : snows_) {
@@ -234,6 +240,7 @@ void Player::Update(float deltaTime) {
 		}
 		if (nearest != nullptr) {
 			nearest->Kick(facing_, kickSpeed_);
+			XboxController::GetInstance().Vibrate(XboxController::Feedback::SnowKick);
 		}
 	}
 
@@ -343,6 +350,7 @@ bool Player::ApplyDamage(int damage) {
 		return false;
 	}
 	hp_ = (std::max)(0, hp_ - damage);
+	XboxController::GetInstance().Vibrate(XboxController::Feedback::PlayerDamage);
 	damageInvincibilityRemaining_ = damageInvincibilitySeconds_;
 	return true;
 }

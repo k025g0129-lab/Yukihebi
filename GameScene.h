@@ -6,10 +6,10 @@
 #include <optional>
 #include <string>
 #include <vector>
-#include "MapChipField.h"
-#include "IIcicles.h"
-#include "Snow.h"
 #include "HealthHud.h"
+#include "IIcicles.h"
+#include "MapChipField.h"
+#include "Snow.h"
 using namespace KamataEngine;
 
 class Player;
@@ -93,20 +93,29 @@ private:
 	// パスと音量の設定は GameScene.cpp の InitializeSounds にまとめる。
 	enum class SoundId {
 		kBgm, kSnowCreate, kSnowKick, kSnowMaxSize, kSnowPlayerHit, kSnowHit, kSnowWallHit,
-		kSnowBreak, kBossEat, kPlayerDamage, kBossDamage, kBossDefeat, kPlayerDefeat, kCount
+		kSnowBreak, kBossEat, kPlayerDamage, kBossDamage, kPlayerDefeat,
+		kPlayerDash, kBossRushCharge, kBossRush, kBossSweepCharge, kBossSweep,
+		kBossTailSlapCharge, kBossTailSlapSwing, kBossTailSlapImpact,
+		kBossIcicleSpawn, kBossIcicleImpact, kBossHeadBreak, kBossTailBreak, kBossDefeatTailBreak, kCount
 	};
+
 	struct SceneSound {
 		float volume = 1.0f;
 		bool loop = false;
+		bool allowOverlap = false; // 連続して壊れる胴体などは、前の音が再生中でも鳴らす。
 		// ハンドルの0も有効なので、未設定はoptionalで区別する。
 		std::optional<uint32_t> dataHandle;
-		std::optional<uint32_t> voiceHandle;
+		std::vector<uint32_t> voiceHandles; // 重ねて鳴らした音も、シーン終了時にすべて止める。
 	};
+
 	void InitializeSounds();
-	void LoadSceneSound(SoundId id, const std::string& path, float volume = 1.0f, bool loop = false);
+	void LoadSceneSound(SoundId id, const std::string& path, float volume = 1.0f, bool loop = false,
+	                    bool allowOverlap = false);
 	void PlaySceneSound(SoundId id);
 	void StopSceneSound(SoundId id);
 	void StopSounds();
+	void ProcessBossSoundEvents();
+	void StopBossAttackSounds();
 	std::array<SceneSound, static_cast<std::size_t>(SoundId::kCount)> sounds_{};
 
 	const Input* input = Input::GetInstance();
@@ -179,7 +188,61 @@ private:
 	void InitializePlayerLighting();
 	/// <summary>ステージ全体を1方向から照らす平行光源を設定する。</summary>
 	void InitializeDirectionalLight();
+	// 発光の寿命はゲーム時間で進め、ヒットストップ中は粒子と一緒に保持する。
+	void UpdateLightEffects(float deltaTime);
 	void UpdateLighting();
+
+	struct PointLightFlashSettings {
+		Vector3 color{1.0f, 1.0f, 1.0f};
+		float intensity = 4.0f;
+		float radius = 5.0f;
+		float decay = 2.0f;
+		float seconds = 0.2f;
+		float heightOffset = 1.0f; // 床やモデルの内部に埋めず、周囲へ光が届く高さに置く。
+	};
+
+	struct PointLightFlash {
+		Vector3 position{};
+		PointLightFlashSettings settings{};
+		float remainingSeconds = 0.0f;
+	};
+
+	void SpawnLightFlash(const Vector3& position, const PointLightFlashSettings& settings);
+	void UpdateBossChargeLight();
+	void UpdateBossRushChargeLight();
+	// 色・明るさ・届く距離・寿命の調節箇所。描画や衝突の値とは独立させる。
+	PointLightFlashSettings bossHitLight_{
+		{1.5f, 0.2f, 0.2f},
+		5.0f, 5.0f, 2.0f, 0.18f, 1.2f
+	};
+	PointLightFlashSettings tailBreakLight_{{1.0f, 0.5f, 0.2f}, 4.5f, 5.5f, 2.0f, 0.25f, 1.0f};
+	PointLightFlashSettings maxSnowLight_{{1.0f, 0.85f, 0.3f}, 3.5f, 5.0f, 2.0f, 0.35f, 1.0f};
+
+	struct BossChargeLightSettings {
+		Vector3 color{2.0f, 0.15f, 0.04f};
+		float minIntensity = 1.0f;
+		float maxIntensity = 8.0f;
+		float Maxradius = 5.0f;
+		float Minradius = 0.0f;
+		float decay = 2.0f;
+		float riseSeconds = 1.0f;
+		float pulseSeconds = 0.6f;
+		float pulseAmount = 0.75; // 0なら脈動なし、1なら脈動の谷で消灯する。
+		float heightOffset = 1.2f;
+	} bossChargeLightSettings_;
+
+
+	float rushMaxRadius = 5.0f;
+	float rushRadiusShrinkPerSecond = 1.0f; // 突進中だけ、1秒あたりに縮める光の半径。
+	float bossRushLightSeconds_ = 0.0f; // 構えの経過時間とは分け、突進開始で0へ戻す。
+
+	enum class BossChargeLight { kNone, kHead, kTail, kRush };
+
+	BossChargeLight bossChargeLight_ = BossChargeLight::kNone;
+	float bossChargeSeconds_ = 0.0f;
+	// 点光源0を攻撃準備に予約し、残りを短い発光に使う。エンジンの上限を超えない。
+	static constexpr int kFlashLightStart = 1;
+	std::array<PointLightFlash, LightGroup::kPointLightNum - kFlashLightStart> lightFlashes_{};
 	bool firstPerson = false;
 	HealthHud healthHud_;
 };

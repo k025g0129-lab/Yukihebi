@@ -1,7 +1,6 @@
 ﻿#pragma once
 
 #include <KamataEngine.h>
-#include <array>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -13,7 +12,7 @@
 class HealthHud {
 public:
 	struct Settings {
-		// 透明背景のハートを1個描いたPNG。未配置なら矩形を組み合わせた仮表示にする。
+		// HP1個分のPNG。画像全体をheartSizeで表示するので、同じパスで差し替えられる。
 		std::string heartTexturePath = "Image/Heart.png";
 		KamataEngine::Vector2 heartPosition{32.0f, 48.0f};
 		KamataEngine::Vector2 heartSize{32.0f, 32.0f};
@@ -36,7 +35,6 @@ public:
 		std::string secondsLabelPath = "Image/byou.png";
 		KamataEngine::Vector4 fullHeartColor{1.0f, 1.0f, 1.0f, 1.0f};
 		KamataEngine::Vector4 emptyHeartColor{0.22f, 0.25f, 0.32f, 0.75f};
-		KamataEngine::Vector4 placeholderHeartColor{1.0f, 0.25f, 0.4f, 1.0f};
 		KamataEngine::Vector2 bossBarPosition{800.0f, 48.0f};
 		KamataEngine::Vector2 bossBarSize{448.0f, 24.0f};
 		float bossBarBorder = 3.0f;
@@ -51,16 +49,13 @@ public:
 	void Draw(int playerHp, int playerMaxHp, int bossHp, int bossMaxHp, float timeSeconds = 0.0f);
 
 private:
-	static constexpr std::size_t kPlaceholderParts = 6;
-	using Heart = std::array<std::unique_ptr<KamataEngine::Sprite>, kPlaceholderParts>;
 	void CreateHearts(int playerMaxHp);
 	void InitializeLabels();
 	void DrawLabels(float timeSeconds);
 
 	Settings settings_{};
 	uint32_t heartTexture_ = 0;
-	bool hasHeartImage_ = false;
-	std::vector<Heart> hearts_;
+	std::vector<std::unique_ptr<KamataEngine::Sprite>> hearts_;
 	std::unique_ptr<KamataEngine::Sprite> bossBarBorder_;
 	std::unique_ptr<KamataEngine::Sprite> bossBarBackground_;
 	std::unique_ptr<KamataEngine::Sprite> bossBar_;

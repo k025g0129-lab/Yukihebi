@@ -1,4 +1,4 @@
-#include "Boss.h"
+﻿#include "Boss.h"
 #include "Player.h"
 
 Boss::Boss() = default;
@@ -27,6 +27,7 @@ void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const
 	pulseDuration_ = 0.0f;
 	pulseAmount_ = 0.0f;
 	removedTailPositions_.clear();
+	soundEvents_.clear();
 	titleScene_ = new TitleScene;
 	camera_ = camera;
 	model_ = model;
@@ -165,6 +166,8 @@ void Boss::InitializeTails(const SpawnSettings& settings) {
 }
 
 void Boss::Update(float deltaTime) {
+	// Title/Tutorialのように通知を使わないSceneでも、未回収の通知を蓄積させない。
+	soundEvents_.clear();
 	if (deltaTime <= 0.0f || IsDead()) {
 		return;
 	}
@@ -212,6 +215,17 @@ void Boss::Draw() {
 	if (sweepingAttack == FaceTowardFanCharge && behavior_ == Behavior::kSweeping) {
 		attackWarning.Draw(*camera_);
 	}
+}
+
+void Boss::DrawDefeat(std::size_t destroyedTailCount) {
+	for (std::size_t index = destroyedTailCount; index < bossTails_.size(); ++index) {
+		bossTails_[index]->Draw();
+	}
+}
+
+void Boss::DrainSoundEvents(std::vector<SoundEvent>& events) {
+	events.insert(events.end(), soundEvents_.begin(), soundEvents_.end());
+	soundEvents_.clear();
 }
 
 void Boss::BehaviorRequest() {
@@ -501,6 +515,7 @@ void Boss::UpdateMeanderingFollowing() {
 void Boss::RushInitialize() {
 	rushT = 0;
 	rushAttack = FaceTowardCharge;
+	soundEvents_.push_back(SoundEvent::kRushCharge);
 	rushStartAngle = worldTransform_.rotation_.y;
 }
 
@@ -526,6 +541,7 @@ void Boss::RushUpdate() {
 		if (rushT > GetChargTime(kMaxRushChargeTime)) {
 			rushAttack = Rush;
 			rushT = 0.0f;
+			soundEvents_.push_back(SoundEvent::kRushStart);
 		}
 		break;
 	case Rush:
@@ -536,6 +552,7 @@ void Boss::RushUpdate() {
 		TailsTrackingUpdate();
 
 		if (rushT > GetChargTime(kMaxRushTime)) {
+			soundEvents_.push_back(SoundEvent::kAttackEnd);
 			rushAttack = FaceTowardCharge;
 			rushT = 0.0f;
 			behaviorRequest_ = BehaviorLottery();
@@ -557,6 +574,7 @@ void Boss::RushFaceTowardPlayer() {
 void Boss::SweepingInitialize() {
 	sweepingAttack = FaceTowardFanCharge;
 	sweepingT = 0.0f;
+	soundEvents_.push_back(SoundEvent::kSweepCharge);
 }
 
 void Boss::SweepingUpdate() {
@@ -574,6 +592,7 @@ void Boss::SweepingUpdate() {
 			sweepingStartAngle = worldTransform_.rotation_.y;
 			sweepingT = 0.0f;
 			sweepingAttack = Attack;
+			soundEvents_.push_back(SoundEvent::kSweepStart);
 		}
 
 		break;
@@ -666,6 +685,7 @@ void Boss::SweepingAttackUpdate() {
 	SaveTailGroundPos();
 
 	if (sweepingT >= GetChargTime(kMaxSweepingAttackTime)) {
+		soundEvents_.push_back(SoundEvent::kAttackEnd);
 		sweepingT = 0.0f;
 		behaviorRequest_ = BehaviorLottery();
 	}
@@ -696,6 +716,7 @@ bool Boss::IsCanSweeping() {
 void Boss::TailSlapInitialize() {
 	tailSlap = RaiseTail;
 	tailSlapT = 0.0f;
+	soundEvents_.push_back(SoundEvent::kTailSlapCharge);
 }
 
 void Boss::TailSlapUpdate() {
@@ -783,6 +804,7 @@ void Boss::RaiseTailUpdate() {
 	if (tailSlapT > GetChargTime(kMaxTailSlapChargeTime)) {
 		tailSlapT = 0;
 		tailSlap = LowerTail;
+		soundEvents_.push_back(SoundEvent::kTailSlapSwing);
 	}
 }
 
@@ -846,7 +868,10 @@ void Boss::LowerTailUpdate() {
 	}
 
 	if (tailSlapT >= kMaxTailSlapAttackTime) {
+		// 振り下ろしの開始と、地面へ叩きつけた瞬間は別の音にできる。
+		soundEvents_.push_back(SoundEvent::kTailSlapImpact);
 		SpawnIcicles();
+		soundEvents_.push_back(SoundEvent::kAttackEnd);
 		tailSlapT = 0;
 		tailSlap = RaiseTail;
 		behaviorRequest_ = BehaviorLottery();
@@ -1000,6 +1025,7 @@ void Boss::SpawnIcicles() {
 
 	int count = static_cast<int>(bossTails_.size()) / 3;
 	count = std::clamp(count, 1, 10);
+	soundEvents_.push_back(SoundEvent::kIcicleSpawn);
 
 
 	for (int i = 0; i < count; i++) {
@@ -1017,7 +1043,12 @@ void Boss::SpawnIcicles() {
 
 void Boss::IciclesUpdate(float deltaTime) {
 	for (std::unique_ptr<IIcicles>& icicles : icicles_) {
+		const bool wasGrounded = icicles->IsGrounded();
 		icicles->Update(deltaTime);
+		if (!wasGrounded && icicles->IsGrounded()) {
+			// 残留・消滅時ではなく、各つららが初めて地面に着いた瞬間だけ通知する。
+			soundEvents_.push_back(SoundEvent::kIcicleImpact);
+		}
 	}
 
 	std::erase_if(icicles_, [](const std::unique_ptr<IIcicles>& icicle) { return icicle->IsDead(); });
