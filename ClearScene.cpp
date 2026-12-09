@@ -1,4 +1,4 @@
-﻿#include "ClearScene.h"
+#include "ClearScene.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -71,7 +71,7 @@ void ClearScene::Initialize(const float ClearTime, const Ranking* ranking, int c
 		bar.reset(Sprite::Create(texture, {kGraphLeft, kGraphBottom}, kBarColor));
 	}
 	// クリアBGM: WAVのパス・音量・ループ。例: "sound/ClearBGM.wav"。空欄は無音。
-	bgm_.Play("", 0.5f, true);
+	bgm_.Play("Resources/sound/CLEAR.wav", 0.5f, true);
 }
 
 ClearScene::~ClearScene() {
@@ -80,12 +80,14 @@ ClearScene::~ClearScene() {
 
 void ClearScene::InitializeLabels() {
 	// 既存の文字画像を使う。並びはLabelIdの順序に対応させる。
-	constexpr std::array<const char*, static_cast<std::size_t>(LabelId::kCount)> paths{{
-		"Image/Timer.png", "Image/byou.png", "Image/anata.png", "Image/zyunni.png",
-		"Image/ranking.png", "Image/uekara.png", "Image/loading.png", "Image/sippai.png", "Image/None.png",
-		"Image/hito.png", "Image/anata.png", "Image/anata.png", "Image/Timer.png", "Image/ranking.png",
-		"Image/hito.png", "Image/High.png", "Image/low.png", "Image/byou.png", "Image/byou.png"
-	}};
+	constexpr std::array<const char*, static_cast<std::size_t>(LabelId::kCount)> paths{
+		{
+			"Image/Timer.png", "Image/byou.png", "Image/anata.png", "Image/zyunni.png",
+			"Image/ranking.png", "Image/uekara.png", "Image/loading.png", "Image/sippai.png", "Image/None.png",
+			"Image/hito.png", "Image/anata.png", "Image/anata.png", "Image/Timer.png", "Image/ranking.png",
+			"Image/hito.png", "Image/High.png", "Image/low.png", "Image/byou.png", "Image/byou.png"
+		}
+	};
 	for (std::size_t index = 0; index < paths.size(); ++index) {
 		labels_[index].reset(Sprite::Create(TextureManager::Load(paths[index]), {}));
 	}
@@ -216,7 +218,7 @@ void ClearScene::Draw() {
 	if (graphVisible_) {
 		DrawLabel(LabelId::kDistributionTime, {kGraphLeft, 476.0f}, {72.0f, 24.0f});
 		DrawLabel(LabelId::kDistributionRanking, {kGraphLeft + 88.0f, 476.0f}, {120.0f, 24.0f});
-		const float graphRight = kGraphLeft + kGraphWidth;
+		constexpr float graphRight = kGraphLeft + kGraphWidth;
 		PrintRightAligned(font_, std::to_string(ranking_->GetRecordCount()), graphRight - 48.0f, 476.0f, 0.875f);
 		DrawLabel(LabelId::kGraphPeople, {graphRight - 36.0f, 482.0f}, {36.0f, 18.0f});
 		graphBaseline_->Draw();
@@ -231,11 +233,12 @@ void ClearScene::Draw() {
 		DrawLabel(LabelId::kGraphPlayer, {ownLabelX, kGraphBottom - ownHeight - 24.0f}, {ownLabelWidth, 24.0f});
 
 		// 横軸の両端に、全記録の最速と最遅を表示する。
-		const float axisY = kGraphBottom + 8.0f;
+		constexpr float axisY = kGraphBottom + 8.0f;
 		const std::string fastTime = FormatMilliseconds(histogram_.minValue);
 		DrawLabel(LabelId::kFast, {kGraphLeft, axisY}, {72.0f, 24.0f});
 		font_.Print(fastTime, kGraphLeft + 80.0f, axisY, 0.75f);
-		DrawLabel(LabelId::kFastSeconds, {kGraphLeft + 88.0f + TextWidth(fastTime, 0.75f), axisY + 6.0f}, {54.0f, 18.0f});
+		DrawLabel(LabelId::kFastSeconds, {kGraphLeft + 88.0f + TextWidth(fastTime, 0.75f), axisY + 6.0f},
+		          {54.0f, 18.0f});
 		const std::string slowTime = FormatMilliseconds(histogram_.maxValue);
 		DrawLabel(LabelId::kSlow, {graphRight - 72.0f, axisY}, {72.0f, 24.0f});
 		DrawLabel(LabelId::kSlowSeconds, {graphRight - 134.0f, axisY + 6.0f}, {54.0f, 18.0f});

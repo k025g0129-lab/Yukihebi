@@ -1,4 +1,4 @@
-﻿#include "GameOverScene.h"
+#include "GameOverScene.h"
 
 #include "XboxController.h"
 
@@ -14,14 +14,16 @@ void GameOverScene::Initialize() {
 	retryRequested_ = false;
 	titleRequested_ = false;
 	// ゲームオーバーBGM: WAVのパス・音量・ループ。例: "sound/GameOverBGM.wav"。空欄は無音。
-	bgm_.Play("", 0.5f, true);
+	bgm_.Play("Resources/sound/GAMEOVER.wav", 0.5f, true);
 }
 
 void GameOverScene::Update() {
 	const Input* input = Input::GetInstance();
 	if (input->TriggerKey(DIK_R) || XboxController::GetInstance().IsTriggered(XboxController::Action::RetryOrSkip)) {
 		retryRequested_ = true;
-	} else if (input->TriggerKey(DIK_SPACE) || XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
+	}
+	else if (input->TriggerKey(DIK_SPACE) || XboxController::GetInstance().
+		IsTriggered(XboxController::Action::Confirm)) {
 		titleRequested_ = true;
 	}
 }
@@ -33,7 +35,8 @@ void GameOverScene::Draw() {
 	panel_.Draw();
 	if (XboxController::GetInstance().IsConnected()) {
 		xboxControlsGuide_->Draw();
-	} else {
+	}
+	else {
 		controlsGuide_->Draw();
 	}
 	font_.DrawAll();

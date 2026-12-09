@@ -1,4 +1,4 @@
-﻿#include "TitleScene.h"
+#include "TitleScene.h"
 
 #include <algorithm>
 #include <array>
@@ -85,7 +85,7 @@ void TitleScene::Initialize() {
 	xboxSkipGuide_.reset(Sprite::Create(TextureManager::Load("Image/XboxTitleSkip.png"), {288.0f, 640.0f}));
 	xboxSkipGuide_->SetSize({704.0f, 32.0f});
 	// タイトルBGM: WAVのパス・音量・ループ。例: "sound/TitleBGM.wav"。空欄は無音。
-	bgm_.Play("", 0.5f, true);
+	bgm_.Play("Resources/sound/TITLE.wav", 0.5f, true);
 }
 
 void TitleScene::InitializeLighting() {
