@@ -29,9 +29,14 @@ namespace {
 }
 
 TutorialScene::TutorialScene() = default;
-TutorialScene::~TutorialScene() = default;
+TutorialScene::~TutorialScene() {
+	delete whiteFade_;
+}
 
 void TutorialScene::Initialize() {
+	whiteFade_ = new WhiteFade();
+	whiteFade_->Initilaize();
+	whiteFade_->Start(WhiteFade::Status::FadeIn, 3.0f);
 	mapChipField_.LoadMapChipCSV("Resources/floor.csv");
 	floorModel_.reset(Model::CreateFromOBJ("cube"));
 	playerModel_.reset(Model::CreateFromOBJ("Player"));
@@ -48,6 +53,7 @@ void TutorialScene::Initialize() {
 	GenerateFloor();
 	InitializeGuide();
 	ResetPractice();
+	bgm_.Play("Resources/sound/tutorial.wav", 0.5f, true);
 }
 
 void TutorialScene::InitializeLighting() {
@@ -316,6 +322,11 @@ void TutorialScene::UpdateMarker() {
 }
 
 void TutorialScene::Update() {
+	whiteFade_->Update();
+	if (Input::GetInstance()->TriggerKey(DIK_RETURN)) {
+		tutorial_ = true;
+		return;
+	}
 	const auto now = std::chrono::steady_clock::now();
 	const float deltaTime = std::clamp(std::chrono::duration<float>(now - previousTime_).count(), 0.0f, 0.05f);
 	previousTime_ = now;
@@ -479,6 +490,7 @@ void TutorialScene::AdvanceStep() {
 	}
 }
 
+
 float TutorialScene::GetStepProgress() const {
 	if (successRemainingSeconds_ > 0.0f || step_ == Step::kComplete) {
 		return 1.0f;
@@ -626,4 +638,6 @@ void TutorialScene::Draw() {
 		successLabel_->Draw();
 	}
 	Sprite::PostDraw();
+	whiteFade_->Draw();
+	
 }

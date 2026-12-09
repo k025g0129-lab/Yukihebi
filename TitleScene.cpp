@@ -13,12 +13,20 @@
 using namespace KamataEngine;
 
 void TitleScene::Initialize() {
+	//粉雪の初期化
+	snowParticle_ = new FadeParticle();
+	snowParticle_->Initialize();
 	mapChipField_.LoadMapChipCSV("Resources/floor.csv");
 	floorModel_.reset(Model::CreateFromOBJ("cube"));
 	snowModel_.reset(Model::CreateFromOBJ("snow"));
 	snows_.clear();
 	draggedSnow_ = nullptr;
 
+	//フェードイン
+	fade_ = new Fade();
+	fade_->Initialize();
+	//タイトル開始時のフェードイン
+	fade_->Start(Fade::Status::FadeIn, 1.0f, Fade::Type::Black);
 	bossModel_.reset(Model::CreateFromOBJ("Boss"));
 	bossTailModel_.reset(Model::CreateFromOBJ("BossTail"));
 	iciclesModel_.reset(Model::CreateFromOBJ("BossTail"));
@@ -27,6 +35,8 @@ void TitleScene::Initialize() {
 	settings.yaw = std::numbers::pi_v<float> * 0.5f;
 	settings.tailCount = 20;
 
+	//フェーズをフェードインに設定
+	phase_ = Phase::kFadeIn;
 	// 長い胴体を折り返して配置し、回り込む意味を見て理解できるようにする。
 	// これは出現配置だけの設定。衝突判定やダメージ量は本編と同じものを使う。
 	settings.bodyPath = {
@@ -85,7 +95,7 @@ void TitleScene::Initialize() {
 	xboxSkipGuide_.reset(Sprite::Create(TextureManager::Load("Image/XboxTitleSkip.png"), {288.0f, 640.0f}));
 	xboxSkipGuide_->SetSize({704.0f, 32.0f});
 	// タイトルBGM: WAVのパス・音量・ループ。例: "sound/TitleBGM.wav"。空欄は無音。
-	bgm_.Play("", 0.5f, true);
+	bgm_.Play("Resources/sound/TITLE.wav", 0.5f, true);
 }
 
 void TitleScene::InitializeLighting() {
@@ -116,6 +126,9 @@ void TitleScene::InitializeLighting() {
 }
 
 void TitleScene::Update() {
+	// 背景の粉雪とフェードは毎フレーム更新する。
+	snowParticle_->Update();
+	fade_->Update();
 	const auto now = std::chrono::steady_clock::now();
 	const float deltaTime = std::clamp(std::chrono::duration<float>(now - previousTime_).count(), 0.0f, 0.05f);
 	previousTime_ = now;
@@ -163,16 +176,32 @@ void TitleScene::Update() {
 	// 固定位置を基準に、揺れだけ適用する。
 	cameraController_.UpdateShakeOnly(fixedCameraPosition_);
 
-	// 前の画面で押していたSpaceの長押しでは進めず、タイトルで押した瞬間に進む。
-	if (Input::GetInstance()->TriggerKey(DIK_SPACE) ||
-		XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
-		finished_ = true;
-		titleScene = false;
-	}
-	else if (Input::GetInstance()->TriggerKey(DIK_R) ||
-		XboxController::GetInstance().IsTriggered(XboxController::Action::RetryOrSkip)) {
-		skip_ = true;
-		titleScene = false;
+	switch (phase_) {
+	case Phase::kFadeIn:
+		if (fade_->IsFinished()) {
+			phase_ = Phase::kMain;
+		}
+		break;
+	case Phase::kMain:
+		// 押した瞬間にフェードを開始し、完了してからシーンを切り替える。
+		if (Input::GetInstance()->TriggerKey(DIK_SPACE) ||
+			XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
+			phase_ = Phase::kFadeOut;
+			snowParticle_->Reset();
+			fade_->Start(Fade::Status::FadeOut, 1.2f, Fade::Type::Blizzard);
+		}
+		else if (Input::GetInstance()->TriggerKey(DIK_R) ||
+			XboxController::GetInstance().IsTriggered(XboxController::Action::RetryOrSkip)) {
+			skip_ = true;
+			titleScene = false;
+		}
+		break;
+	case Phase::kFadeOut:
+		if (fade_->IsFinished()) {
+			finished_ = true;
+			titleScene = false;
+		}
+		break;
 	}
 }
 
@@ -307,6 +336,8 @@ void TitleScene::UpdateSnowPhysics(float deltaTime) {
 		}
 	}
 
+	
+	
 	// 重なりを解消し、既存の質量・反発係数に従って速度を伝える。
 	// 壁際や複数個の重なりも、Snow側の設定回数だけ繰り返して解く。
 	for (int iteration = 0; iteration < snowSettings_.collisionIterations; ++iteration) {
@@ -448,6 +479,8 @@ void TitleScene::ShowBossSelfHit(const std::vector<Vector3>& cutPositions) {
 
 TitleScene::~TitleScene() {
 	titleScene = false;
+	delete fade_;
+	delete snowParticle_;
 	delete effects_;
 	delete boss_;
 }
@@ -475,6 +508,7 @@ void TitleScene::Draw() {
 	effects_->Draw(camera_);
 	Model::PostDraw();
 	Sprite::PreDraw();
+	snowParticle_->Draw();
 	navigationPanel_.Draw();
 	if (XboxController::GetInstance().IsConnected()) {
 		xboxStartGuide_->Draw();
@@ -484,6 +518,7 @@ void TitleScene::Draw() {
 		skipGuide_->Draw();
 	}
 	Sprite::PostDraw();
+	fade_->Draw();
 }
 
 void TitleScene::UpdateTitleLighting(float deltaTime) {

@@ -237,12 +237,16 @@ GameScene::GameScene() {
 
 GameScene::~GameScene() {
 	StopSounds();
-	delete player_;
-	delete playerModel_;
-	delete bossModel_;
+	// 参照するオブジェクトを先に解放し、その後で共有していたモデルを解放する。
 	delete cameraController_;
-	delete effects_;
 	delete boss_;
+	delete player_;
+	delete effects_;
+	delete playerModel_;
+	delete snowModel_;
+	delete bossModel_;
+	delete bossTailModel_;
+	delete iciclesModel_;
 }
 
 

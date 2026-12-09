@@ -3,7 +3,9 @@
 
 Boss::Boss() = default;
 
-Boss::~Boss() = default;
+Boss::~Boss() {
+	delete titleScene_;
+}
 
 void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const Camera* camera, Player* player) {
 	Initialize(model, tailModel, IciclesModel, camera, player, SpawnSettings{});

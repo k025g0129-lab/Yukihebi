@@ -1,13 +1,15 @@
-﻿#pragma once
+#pragma once
 
-#include "KamataEngine.h"
-#include "MapChipField.h"
-#include "Snow.h"
 #include <array>
 #include <chrono>
 #include <memory>
 #include <vector>
-
+#include "KamataEngine.h"
+#include "WhiteFade.h"
+#include <numbers>
+#include "MapChipField.h"
+#include "SceneBgm.h"
+#include "Snow.h"
 class Player;
 class CameraController;
 class Boss;
@@ -26,7 +28,10 @@ public:
 	bool IsTutorial() const { return tutorial_; }
 
 private:
+	SceneBgm bgm_;
+
 	enum class Step { kMove, kCreate, kGrow, kRelease, kKick, kFeed, kLure, kSelfHit, kComplete };
+
 	void InitializeLighting();
 	void GenerateFloor();
 	void InitializeGuide();
@@ -36,9 +41,9 @@ private:
 	void UpdateBossPractice(float deltaTime);
 	void CheckBossSnowCollisions();
 	void ResolvePlayerBossContact();
-	void ShowBossSelfHit(const std::vector<KamataEngine::Vector3>& cutPositions);
+	void ShowBossSelfHit(const std::vector<Vector3>& cutPositions);
 	void UpdateMarker();
-	void UpdateStep(const KamataEngine::Vector3& previousPosition,
+	void UpdateStep(const Vector3& previousPosition,
 	                const std::vector<Snow::EffectEvent>& events);
 	void CompleteStep();
 	void AdvanceStep();
@@ -60,43 +65,46 @@ private:
 	static constexpr float kGuideHeight = 200.0f;
 	static constexpr float kProgressWidth = kGuideWidth - 64.0f;
 
+
+
+private:
 	// ライトとモデルは、それらを参照する Player より長く保持する。
-	std::unique_ptr<KamataEngine::LightGroup> lightGroup_;
-	std::unique_ptr<KamataEngine::Model> floorModel_;
-	std::unique_ptr<KamataEngine::Model> playerModel_;
-	std::unique_ptr<KamataEngine::Model> snowModel_;
-	std::unique_ptr<KamataEngine::Model> bossModel_;
-	std::unique_ptr<KamataEngine::Model> bossTailModel_;
-	std::unique_ptr<KamataEngine::Model> iciclesModel_;
-	KamataEngine::Camera camera_{};
+	std::unique_ptr<LightGroup> lightGroup_;
+	std::unique_ptr<Model> floorModel_;
+	std::unique_ptr<Model> playerModel_;
+	std::unique_ptr<Model> snowModel_;
+	std::unique_ptr<Model> bossModel_;
+	std::unique_ptr<Model> bossTailModel_;
+	std::unique_ptr<Model> iciclesModel_;
+	Camera camera_{};
 	MapChipField mapChipField_;
-	std::vector<std::unique_ptr<KamataEngine::WorldTransform>> floorBlocks_;
+	std::vector<std::unique_ptr<WorldTransform>> floorBlocks_;
 	std::unique_ptr<Player> player_;
 	std::unique_ptr<Boss> boss_;
 	std::unique_ptr<Effects> effects_;
 	std::unique_ptr<CameraController> cameraController_;
-	KamataEngine::WorldTransform marker_{};
-	KamataEngine::ObjectColor markerColor_{};
+	WorldTransform marker_{};
+	ObjectColor markerColor_{};
 	uint32_t whiteTexture_ = 0;
 	uint32_t guideTextTexture_ = 0;
 	uint32_t completeFooterTexture_ = 0;
 	uint32_t xboxGuideTextTexture_ = 0;
-	std::unique_ptr<KamataEngine::Sprite> guide_;
-	std::unique_ptr<KamataEngine::Sprite> guideText_;
-	std::unique_ptr<KamataEngine::Sprite> guideFooter_;
-	std::unique_ptr<KamataEngine::Sprite> stepNumber_;
+	std::unique_ptr<Sprite> guide_;
+	std::unique_ptr<Sprite> guideText_;
+	std::unique_ptr<Sprite> guideFooter_;
+	std::unique_ptr<Sprite> stepNumber_;
 	// Space・押したまま・移動・Eキーは Resources/Image の既存画像を使う。
-	std::array<std::unique_ptr<KamataEngine::Sprite>, 4> controlLabels_;
-	std::array<std::unique_ptr<KamataEngine::Sprite>, 4> xboxControlLabels_;
+	std::array<std::unique_ptr<Sprite>, 4> controlLabels_;
+	std::array<std::unique_ptr<Sprite>, 4> xboxControlLabels_;
 	std::array<bool, 4> visibleControlLabels_{};
-	std::unique_ptr<KamataEngine::Sprite> successLabel_;
-	std::unique_ptr<KamataEngine::Sprite> progressBackground_;
-	std::unique_ptr<KamataEngine::Sprite> progressBar_;
-	std::unique_ptr<KamataEngine::Sprite> bossHpBackground_;
-	std::unique_ptr<KamataEngine::Sprite> bossHpBar_;
-	std::unique_ptr<KamataEngine::Sprite> bossHpPanel_;
-	std::unique_ptr<KamataEngine::Sprite> bossHpLabel_;
-	std::unique_ptr<KamataEngine::Sprite> bossHpNumber_;
+	std::unique_ptr<Sprite> successLabel_;
+	std::unique_ptr<Sprite> progressBackground_;
+	std::unique_ptr<Sprite> progressBar_;
+	std::unique_ptr<Sprite> bossHpBackground_;
+	std::unique_ptr<Sprite> bossHpBar_;
+	std::unique_ptr<Sprite> bossHpPanel_;
+	std::unique_ptr<Sprite> bossHpLabel_;
+	std::unique_ptr<Sprite> bossHpNumber_;
 
 	Step step_ = Step::kMove;
 	float movedDistance_ = 0.0f;
@@ -109,4 +117,7 @@ private:
 	bool bossSelfHit_ = false;
 	std::chrono::steady_clock::time_point previousTime_;
 	bool tutorial_ = false;
+
+	WhiteFade* whiteFade_ = nullptr; 
+
 };
