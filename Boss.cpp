@@ -1,4 +1,4 @@
-﻿#include "Boss.h"
+#include "Boss.h"
 #include "Player.h"
 
 Boss::Boss() = default;
@@ -38,8 +38,7 @@ void Boss::Initialize(Model* model, Model* tailModel, Model* IciclesModel, const
 	worldTransform_.translation_ = settings.position;
 	worldTransform_.rotation_ = {0.0f, settings.yaw, 0.0f};
 	if (movementMode_ == MovementMode::kCombat && settings.bodyPath.empty()) {
-		worldTransform_.rotation_.y += float(kPi);
-		
+		worldTransform_.rotation_.y += static_cast<float>(kPi);
 	}
 
 	worldTransform_.matWorld_ = MakeAffineMatrix(worldTransform_.scale_, worldTransform_.rotation_,
@@ -231,7 +230,6 @@ void Boss::DrainSoundEvents(std::vector<SoundEvent>& events) {
 }
 
 void Boss::BehaviorRequest() {
-
 	if (isDamaged) {
 		behaviorRequest_ = Behavior::kDamageReaction;
 		isDamaged = false;
@@ -311,8 +309,7 @@ void Boss::BehaviorUpdate() {
 }
 
 Behavior Boss::BehaviorLottery() {
-
-	candidates.clear();	
+	candidates.clear();
 
 	////追従
 	PreBehaviorGatya(Behavior::kTrackingWalk);
@@ -324,21 +321,16 @@ Behavior Boss::BehaviorLottery() {
 	////薙ぎ払い
 	if (IsCanSweeping()) {
 		PreBehaviorGatya(Behavior::kSweeping);
-
 	}
 
 	//尻尾叩きつけ、つらら落とし
 	if (IsCanTailSlap()) {
 		PreBehaviorGatya(Behavior::kTailSlap);
-
 	}
 
 	if (IsBerserk()) {
 		candidates.push_back(Behavior::kTrainRush);
 	}
-
-
-
 
 
 	return candidates[std::rand() % candidates.size()];
@@ -349,11 +341,10 @@ void Boss::PreBehaviorGatya(Behavior behavior) {
 		for (int i = 0; i < 3; i++) {
 			candidates.push_back(behavior);
 		}
-
-	} else {
+	}
+	else {
 		candidates.push_back(behavior);
 	}
-
 }
 
 void Boss::FaceTowardPlayer() {
@@ -426,7 +417,8 @@ void Boss::MeanderingFaceTowardPlayer(float meanderingAngle) {
 		const float distance = (targetY - camera_->translation_.y) / directionY;
 
 		playerPos = {camera_->translation_.x + x * distance, targetY, camera_->translation_.z + directionZ * distance};
-	} else {
+	}
+	else {
 		playerPos = player_->GetVector3();
 	}
 
@@ -445,7 +437,6 @@ void Boss::MeanderingFaceTowardPlayer(float meanderingAngle) {
 	turnAngle = std::clamp(turnAngle, -kMaxWalkTurnAngle, kMaxWalkTurnAngle);
 
 	worldTransform_.rotation_.y += turnAngle;
-
 }
 
 
@@ -478,7 +469,7 @@ void Boss::TrackingWalkUpdate() {
 	trackingWalkT += 1.0f / 60.0f;
 	//UpdateFollowing();
 	UpdateMeanderingFollowing();
-	
+
 	if (trackingWalkT >= kMaxTrackingWalkTime) {
 		behaviorRequest_ = BehaviorLottery();
 	}
@@ -498,8 +489,8 @@ void Boss::UpdateFollowing() {
 }
 
 void Boss::UpdateMeanderingFollowing() {
-
-	float meanderingAngle = std::sin(trackingWalkT * 2.0f * float(kPi) / kMeanderingTime) * kMeanderingAngle;
+	float meanderingAngle = std::sin(trackingWalkT * 2.0f * static_cast<float>(kPi) / kMeanderingTime) *
+		kMeanderingAngle;
 
 
 	//プレイヤーに向けて蛇行
@@ -511,7 +502,6 @@ void Boss::UpdateMeanderingFollowing() {
 
 	// 尻尾
 	TailsTrackingUpdate();
-
 }
 
 void Boss::RushInitialize() {
@@ -587,7 +577,8 @@ void Boss::SweepingUpdate() {
 		FaceTowardPlayer();
 		TailsFanUpdate();
 
-		attackWarning.Update(worldTransform_.translation_, static_cast<float>(bossTails_.size()) * tailInterval,sweepingT);
+		attackWarning.Update(worldTransform_.translation_, static_cast<float>(bossTails_.size()) * tailInterval,
+		                     sweepingT);
 
 		if (sweepingT > GetChargTime(kMaxSweepingChargeTime)) {
 			sweepingStartAngle = worldTransform_.rotation_.y;
@@ -723,8 +714,8 @@ void Boss::TailSlapInitialize() {
 void Boss::TailSlapUpdate() {
 	tailSlapT += 1.0f / 60.0f;
 
-	
-	float meanderingAngle = std::sin(tailSlapT * 2.0f * float(kPi) / kMeanderingTime) * kMeanderingAngle;
+
+	float meanderingAngle = std::sin(tailSlapT * 2.0f * static_cast<float>(kPi) / kMeanderingTime) * kMeanderingAngle;
 
 	// プレイヤーに向けて蛇行
 	MeanderingFaceTowardPlayer(meanderingAngle);
@@ -879,8 +870,7 @@ void Boss::LowerTailUpdate() {
 	}
 }
 
-bool Boss::IsCanTailSlap() { 
-
+bool Boss::IsCanTailSlap() {
 	if (bossTails_.size() < kTailSlapMustTail) {
 		return false;
 	}
@@ -901,8 +891,8 @@ bool Boss::IsCanTailSlap() {
 	return true;
 }
 
-void Boss::TrainRushInitialize() { 
-	trainRush = TrainRushAttack::Charge;
+void Boss::TrainRushInitialize() {
+	trainRush = Charge;
 	trainRushT = 0.0f;
 	trainRushIndex = 0;
 	rushStartAngle = worldTransform_.rotation_.y;
@@ -910,8 +900,8 @@ void Boss::TrainRushInitialize() {
 	soundEvents_.push_back(SoundEvent::kRushCharge);
 }
 
-void Boss::TrainRushUpdate() { 
-	trainRushT += 1.0f / 60.0f; 
+void Boss::TrainRushUpdate() {
+	trainRushT += 1.0f / 60.0f;
 
 	switch (trainRush) {
 	case Charge:
@@ -919,7 +909,7 @@ void Boss::TrainRushUpdate() {
 		RushFaceTowardPlayer();
 		ApplyVisual();
 		if (trainRushT >= kMaxTrainRushChargeTime) {
-			trainRush = TrainRushAttack::Outside;
+			trainRush = Outside;
 			trainRushT = 0.0f;
 			soundEvents_.push_back(SoundEvent::kTrainRushStart);
 		}
@@ -934,29 +924,28 @@ void Boss::TrainRushUpdate() {
 		TailsTrackingUpdate();
 
 		if (IsTrainRushOutside()) {
-			trainRush = TrainRushAttack::UnControlRush;
+			trainRush = UnControlRush;
 			trainRushT = 0.0f;
 			// 前の突進を止めてから、横切り開始の音・光・振動を通知する。
 			soundEvents_.push_back(SoundEvent::kAttackEnd);
-			SetTrainRushStart(10.0f + ( - 15.0f *trainRushIndex), true);
+			SetTrainRushStart(10.0f + (-15.0f * trainRushIndex), true);
 			soundEvents_.push_back(SoundEvent::kTrainRushStart);
-			
 		}
 
 		break;
 	case UnControlRush: {
-
 		// その方向に蛇行移動
 		Vector3 oldPos = worldTransform_.translation_;
 
 		if (trainRushIndex % 2 == 0) {
 			worldTransform_.translation_.x += kTrainRushSpeed;
-
-		} else {
+		}
+		else {
 			worldTransform_.translation_.x -= kTrainRushSpeed;
 		}
 
-		worldTransform_.translation_.z = trainRushBaseZ + std::sin(trainRushT * 2.0f * float(kPi) / kTrainRushMeanderingTime) *kTrainRushAmplitude;
+		worldTransform_.translation_.z = trainRushBaseZ + std::sin(
+			trainRushT * 2.0f * static_cast<float>(kPi) / kTrainRushMeanderingTime) * kTrainRushAmplitude;
 		float dx = worldTransform_.translation_.x - oldPos.x;
 		float dz = worldTransform_.translation_.z - oldPos.z;
 		worldTransform_.rotation_.y = std::atan2(dx, dz);
@@ -970,15 +959,16 @@ void Boss::TrainRushUpdate() {
 			soundEvents_.push_back(SoundEvent::kAttackEnd);
 
 			if (trainRushIndex >= 3) {
-				trainRush = TrainRushAttack::ReturnCenter;
+				trainRush = ReturnCenter;
 				trainRushIndex = 0;
 				SetTrainRushStart(0.0f, false);
-			} else {
-
+			}
+			else {
 				int isRight;
 				if (trainRushIndex % 2 == 0) {
 					isRight = true;
-				} else {
+				}
+				else {
 					isRight = false;
 				}
 
@@ -998,25 +988,23 @@ void Boss::TrainRushUpdate() {
 
 		TailsTrackingUpdate();
 		if (trainRushT >= kMaxTrainRushChargeTime) {
-			trainRush = TrainRushAttack::Charge;
+			trainRush = Charge;
 			trainRushT = 0.0f;
 			behaviorRequest_ = BehaviorLottery();
 		}
 
 		break;
 	}
-
-
 }
 
-void Boss::DamageInitialize() { 
-	damageT = 0.0f; 
+void Boss::DamageInitialize() {
+	damageT = 0.0f;
 	// 被ダメージで攻撃が中断されたときも、Scene側の音と光を終了する。
 	soundEvents_.push_back(SoundEvent::kAttackEnd);
 }
 
-void Boss::DamageUpdate() { 
-	damageT += 1.0f / 60.0f; 
+void Boss::DamageUpdate() {
+	damageT += 1.0f / 60.0f;
 
 	//プレイヤーの方向を向き尻尾をまっすぐに
 	FaceTowardPlayer();
@@ -1128,7 +1116,6 @@ void Boss::SaveTailGroundPos() {
 }
 
 void Boss::TailsTrackingUpdate() {
-
 	// 一つ前の座標
 	Vector3 prevPos = worldTransform_.translation_;
 
@@ -1177,7 +1164,6 @@ void Boss::StraightTailsUpdate() {
 	std::size_t index = 0;
 
 	for (std::unique_ptr<BossTail>& tail : bossTails_) {
-
 		Vector3 ordPos = tailsGroundPos_[index];
 
 		// 一つ前から自分への方向
@@ -1213,10 +1199,9 @@ void Boss::StraightTailsUpdate() {
 		prevPos = pos;
 		index++;
 	}
-
 }
 
-void Boss::AlignTailsBehindHead() { 
+void Boss::AlignTailsBehindHead() {
 	Vector3 pos = worldTransform_.translation_;
 
 	float angle = worldTransform_.rotation_.y - kPi;
@@ -1225,20 +1210,17 @@ void Boss::AlignTailsBehindHead() {
 	for (auto& tail : bossTails_) {
 		pos.x += std::sinf(angle) * tailInterval;
 		pos.z += std::cosf(angle) * tailInterval;
-	
+
 		tailsGroundPos_[index] = pos;
 
 		tail->SetPos(pos);
 		tail->Update();
 
 		index++;
-
 	}
-
 }
 
-bool Boss::IsTrainRushOutside() const { 
-
+bool Boss::IsTrainRushOutside() const {
 	Vector3 headPos = worldTransform_.translation_;
 
 	float minX = headPos.x;
@@ -1247,7 +1229,6 @@ bool Boss::IsTrainRushOutside() const {
 	float maxZ = headPos.z;
 
 	for (const auto& tail : bossTails_) {
-
 		Vector3 pos = tail->GetPos();
 
 		minX = (std::min)(minX, pos.x);
@@ -1259,18 +1240,15 @@ bool Boss::IsTrainRushOutside() const {
 	// モデルの半径も考慮した余裕
 	float margin = 5.0f;
 
-	if (trainRush == TrainRushAttack::UnControlRush) {
-	
+	if (trainRush == UnControlRush) {
 		if (trainRushIndex % 2 == 0) {
 			return minX > kTrainRushOutSideX + margin;
-		} else {
-			return maxX < -kTrainRushOutSideX - margin;
 		}
-	
+		return maxX < -kTrainRushOutSideX - margin;
 	}
 
-	return minX > kTrainRushOutSideX + margin || maxX < -kTrainRushOutSideX - margin || minZ > kTrainRushOutSideZ + margin || maxZ < -kTrainRushOutSideZ - margin;
-
+	return minX > kTrainRushOutSideX + margin || maxX < -kTrainRushOutSideX - margin || minZ > kTrainRushOutSideZ +
+		margin || maxZ < -kTrainRushOutSideZ - margin;
 }
 
 void Boss::CheckSelfCollision() {
@@ -1281,7 +1259,6 @@ void Boss::CheckSelfCollision() {
 
 	if (behavior_ == Behavior::kDamageReaction) {
 		return;
-	
 	}
 
 	const Vector3 headPosition = worldTransform_.translation_;
@@ -1366,18 +1343,18 @@ void Boss::ApplyVisual() {
 	worldTransform_.TransferMatrix();
 }
 
-void Boss::SetTrainRushStart(float z, bool fromLeft) { 
-
+void Boss::SetTrainRushStart(float z, bool fromLeft) {
 	if (fromLeft) {
 		worldTransform_.translation_.x = -kTrainRushOutSideX - 2.0f;
 		worldTransform_.rotation_.y = kPi / 2.0f;
-	} else {
+	}
+	else {
 		worldTransform_.translation_.x = kTrainRushOutSideX + 2.0f;
-		worldTransform_.rotation_.y = - kPi / 2.0f;
+		worldTransform_.rotation_.y = -kPi / 2.0f;
 	}
 
 	worldTransform_.translation_.z = z;
-	trainRushBaseZ = z; 
+	trainRushBaseZ = z;
 	AlignTailsBehindHead();
 }
 

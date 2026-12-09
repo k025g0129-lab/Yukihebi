@@ -1,4 +1,4 @@
-﻿#include "GameScene.h"
+#include "GameScene.h"
 
 #include <algorithm>
 #include <cmath>
@@ -321,15 +321,15 @@ void GameScene::InitializeSounds() {
 	LoadSceneSound(SoundId::kBgm, "Resources/sound/BGM.wav", 0.5f, true); // 本編BGM
 
 	// Playerの操作・被ダメージ
-	LoadSceneSound(SoundId::kPlayerDash, "Resources/sound/run.wav", 6.0f); // 左Shiftで移動を始めた瞬間。押しっぱなしでは連打しない
+	LoadSceneSound(SoundId::kPlayerDash, "Resources/sound/run.wav", 2.0f, true); // 歩行・ダッシュ共通の移動音。停止時に必ず止める
 	LoadSceneSound(SoundId::kPlayerDamage, "Resources/sound/PlayerDamage.wav", 3.0f); // プレイヤーのHPが減る
 	LoadSceneSound(SoundId::kPlayerDefeat, "Resources/sound/Playerdies.wav", 3.0f); // プレイヤー死亡
 
 	// Playerが作る雪玉
-	LoadSceneSound(SoundId::kSnowCreate, "Resources/sound/run.wav", 6.0f); // 雪玉を作る
-	LoadSceneSound(SoundId::kSnowKick, "Resources/sound/Snowavalanche.wav", 6.0f); // 雪玉を蹴る
+	LoadSceneSound(SoundId::kSnowCreate, "Resources/sound/run.wav", 2.0f); // 雪玉を作る
+	LoadSceneSound(SoundId::kSnowKick, "Resources/sound/Snowavalanche.wav", 3.0f); // 雪玉を蹴る
 	LoadSceneSound(SoundId::kSnowMaxSize, "Resources/sound/run.wav", 1.0f); // 雪玉が最大サイズになる
-	LoadSceneSound(SoundId::kSnowPlayerHit, "Resources/sound/run.wav", 6.0f); // プレイヤーと雪玉が衝突
+	LoadSceneSound(SoundId::kSnowPlayerHit, "Resources/sound/run.wav", 3.0f); // プレイヤーと雪玉が衝突
 	LoadSceneSound(SoundId::kSnowHit, "", 6.0f); // 雪玉同士が衝突
 	LoadSceneSound(SoundId::kSnowWallHit, "Resources/sound/snowballbreaks.wav", 6.0f); // 雪玉が壁に衝突
 	LoadSceneSound(SoundId::kSnowBreak, "Resources/sound/snowballbreaks.wav", 6.0f, false, true); // ボスに当たって雪玉が砕けるたびに鳴る
@@ -495,11 +495,13 @@ void GameScene::Update() {
 		clearTime += deltaTime;
 	}
 	if (deltaTime <= 0.0f) {
+		StopSceneSound(SoundId::kPlayerDash);
 		return;
 	}
 	// ヒットストップ中も実時間で減らす。
 	snowHitStopCooldown_ = (std::max)(0.0f, snowHitStopCooldown_ - deltaTime);
 	if (UpdateHitStop(deltaTime)) {
+		StopSceneSound(SoundId::kPlayerDash);
 		// 世界の時間だけ止める。揺れは実フレームで進め、粒の描画状態は保持する。
 		effects_->Update(0.0f);
 		cameraController_->UpdateShakeOnly(cameraController_->GetFollowPosition());
@@ -507,18 +509,11 @@ void GameScene::Update() {
 	}
 	UpdateLightEffects(deltaTime);
 	if (ending_ != Ending::kNone) {
+		StopSceneSound(SoundId::kPlayerDash);
 		UpdateEnding(deltaTime);
 		return;
 	}
-	const bool wasDashing = player_->IsDashing();
 	player_->Update(deltaTime);
-	if (!wasDashing && player_->IsDashing()) {
-		PlaySceneSound(SoundId::kPlayerDash);
-	}
-	else if (wasDashing && !player_->IsDashing() && sounds_[static_cast<std::size_t>(SoundId::kPlayerDash)].loop) {
-		// ループ設定なら終了時に止め、単発設定なら短いダッシュでも最後まで鳴らす。
-		StopSceneSound(SoundId::kPlayerDash);
-	}
 	// 雪玉を転がしている間、移動した雪玉の周囲に小さな雪粒を出す。
 	snowBuildParticleTimer_ -= deltaTime;
 	for (const Snow& snow : player_->GetSnows()) {
@@ -549,6 +544,7 @@ void GameScene::Update() {
 		RequestSnowEffectFeedback(event);
 	}
 	if (hitStopRemainingSeconds_ > 0.0f) {
+		StopSceneSound(SoundId::kPlayerDash);
 		// 衝突が起きたフレームから停止し、生成直後の粒を接点に表示する。
 		effects_->Update(0.0f);
 		cameraController_->UpdateShakeOnly(cameraController_->GetFollowPosition());
@@ -577,6 +573,17 @@ void GameScene::Update() {
 	}
 	if (player_->IsDead()) {
 		StartPlayerDefeat();
+	}
+	// ダッシュの切り替えではなく、壁・衝突を解決した後の実際の水平移動で音を管理する。
+	// PlaySceneSoundは再生中のループを重ねないため、歩行とダッシュの切り替えでも途切れない。
+	const Vector3& playerVelocity = player_->GetVelocity();
+	const bool playerMoving = !player_->IsDead() &&
+		(playerVelocity.x * playerVelocity.x + playerVelocity.z * playerVelocity.z > 0.0f);
+	if (playerMoving && ending_ == Ending::kNone && hitStopRemainingSeconds_ <= 0.0f) {
+		PlaySceneSound(SoundId::kPlayerDash);
+	}
+	else {
+		StopSceneSound(SoundId::kPlayerDash);
 	}
 	effects_->Update(hitStopRemainingSeconds_ > 0.0f ? 0.0f : deltaTime);
 	if (hitStopRemainingSeconds_ > 0.0f) {
@@ -1221,5 +1228,6 @@ void GameScene::UpdateLighting() {
 	bossModel_->SetLightGroup(playerLightGroup_.get());
 	bossTailModel_->SetLightGroup(playerLightGroup_.get());
 	iciclesModel_->SetLightGroup(playerLightGroup_.get());
-	playerLightGroup_->Update();
+	// 有効フラグの変更だけではエンジンの更新フラグが立たないため、消灯も毎フレーム転送する。
+	playerLightGroup_->TransferConstBuffer();
 }
