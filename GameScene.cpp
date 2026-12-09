@@ -338,9 +338,9 @@ void GameScene::InitializeSounds() {
 	LoadSceneSound(SoundId::kBossRushCharge, "Resources/sound/RushCharge.wav", 1.0f); // 突進の構え開始
 	LoadSceneSound(SoundId::kBossRush, "Resources/sound/BossCry.wav", 5.0f); // 突進開始
 	LoadSceneSound(SoundId::kBossSweepCharge, "Resources/sound/AttackWarning.wav", 1.0f); // 薙ぎ払いの構え開始
-	LoadSceneSound(SoundId::kBossSweep, "Resources/sound/Taildownward swing2.wav", 1.0f); // 薙ぎ払い開始
+	LoadSceneSound(SoundId::kBossSweep, "Resources/sound/Taildownwardswing2.wav", 1.0f); // 薙ぎ払い開始
 	LoadSceneSound(SoundId::kBossTailSlapCharge, "Resources/sound/run.wav", 1.0f); // 尻尾を持ち上げ始める
-	LoadSceneSound(SoundId::kBossTailSlapSwing, "Resources/sound/Taildownward swing2.wav", 1.0f); // 尻尾を振り下ろし始める
+	LoadSceneSound(SoundId::kBossTailSlapSwing, "Resources/sound/Taildownwardswing2.wav", 1.0f); // 尻尾を振り下ろし始める
 	LoadSceneSound(SoundId::kBossTailSlapImpact, "Resources/sound/Downwardstriketotheground.wav", 1.0f); // 尻尾を地面へ叩きつける
 	LoadSceneSound(SoundId::kBossIcicleSpawn, "Resources/sound/Playerdies.wav", 1.0f); // つららを一斉に出す
 	LoadSceneSound(SoundId::kBossIcicleImpact, "Resources/sound/turara.wav", 1.0f, false, true); // つららが一本ずつ着地する
