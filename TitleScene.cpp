@@ -1,4 +1,4 @@
-#include "TitleScene.h"
+﻿#include "TitleScene.h"
 
 #include <algorithm>
 #include <array>
@@ -12,12 +12,10 @@
 
 using namespace KamataEngine;
 
-void TitleScene::Initialize() 
-{
+void TitleScene::Initialize() {
 	//粉雪の初期化
 	snowParticle_ = new FadeParticle();
 	snowParticle_->Initialize();
-void TitleScene::Initialize() {
 	mapChipField_.LoadMapChipCSV("Resources/floor.csv");
 	floorModel_.reset(Model::CreateFromOBJ("cube"));
 	snowModel_.reset(Model::CreateFromOBJ("snow"));
@@ -100,10 +98,6 @@ void TitleScene::Initialize() {
 	bgm_.Play("Resources/sound/TITLE.wav", 0.5f, true);
 }
 
-void TitleScene::Update() 
-{
-	//常に背景の粉雪を更新する
-	snowParticle_->Update();
 void TitleScene::InitializeLighting() {
 	lightGroup_.reset(LightGroup::Create());
 	lightGroup_->SetAmbientColor(titleAmbientColor_);
@@ -115,39 +109,6 @@ void TitleScene::InitializeLighting() {
 	for (int index = 0; index < LightGroup::kPointLightNum; ++index) {
 		lightGroup_->SetPointLightActive(index, false);
 	}
-
-	switch (phase_) { 
-	case Phase::kFadeIn:
-		//フェードインが終わったらメイン状態へ移行
-		if (fade_->IsFinished()) {
-		
-			phase_ = Phase::kMain;
-		
-		}
-
-		break;
-
-	case Phase::kMain:
-		//スペースキーが押されたらフェードアウト開始
-		if (Input::GetInstance()->PushKey(DIK_SPACE)) {
-		
-			phase_ = Phase::kFadeOut;
-
-			//粉雪を吹雪に変化
-			snowParticle_->Reset();
-			fade_->Start(Fade::Status::FadeOut, 1.2f, Fade::Type::Blizzard);
-		
-		}
-		break;
-
-	case Phase::kFadeOut:
-		//フェードアウトが終わったらシーン終了フラグを立てる
-		if (fade_->IsFinished()) {
-		
-			finished_ = true;
-		
-		}
-		break;
 
 	for (int index = 0; index < LightGroup::kSpotLightNum; ++index) {
 		lightGroup_->SetSpotLightActive(index, false);
@@ -165,6 +126,9 @@ void TitleScene::InitializeLighting() {
 }
 
 void TitleScene::Update() {
+	// 背景の粉雪とフェードは毎フレーム更新する。
+	snowParticle_->Update();
+	fade_->Update();
 	const auto now = std::chrono::steady_clock::now();
 	const float deltaTime = std::clamp(std::chrono::duration<float>(now - previousTime_).count(), 0.0f, 0.05f);
 	previousTime_ = now;
@@ -212,21 +176,35 @@ void TitleScene::Update() {
 	// 固定位置を基準に、揺れだけ適用する。
 	cameraController_.UpdateShakeOnly(fixedCameraPosition_);
 
-	// 前の画面で押していたSpaceの長押しでは進めず、タイトルで押した瞬間に進む。
-	if (Input::GetInstance()->TriggerKey(DIK_SPACE) ||
-		XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
-		finished_ = true;
-		titleScene = false;
-	}
-	else if (Input::GetInstance()->TriggerKey(DIK_R) ||
-		XboxController::GetInstance().IsTriggered(XboxController::Action::RetryOrSkip)) {
-		skip_ = true;
-		titleScene = false;
+	switch (phase_) {
+	case Phase::kFadeIn:
+		if (fade_->IsFinished()) {
+			phase_ = Phase::kMain;
+		}
+		break;
+	case Phase::kMain:
+		// 押した瞬間にフェードを開始し、完了してからシーンを切り替える。
+		if (Input::GetInstance()->TriggerKey(DIK_SPACE) ||
+			XboxController::GetInstance().IsTriggered(XboxController::Action::Confirm)) {
+			phase_ = Phase::kFadeOut;
+			snowParticle_->Reset();
+			fade_->Start(Fade::Status::FadeOut, 1.2f, Fade::Type::Blizzard);
+		}
+		else if (Input::GetInstance()->TriggerKey(DIK_R) ||
+			XboxController::GetInstance().IsTriggered(XboxController::Action::RetryOrSkip)) {
+			skip_ = true;
+			titleScene = false;
+		}
+		break;
+	case Phase::kFadeOut:
+		if (fade_->IsFinished()) {
+			finished_ = true;
+			titleScene = false;
+		}
+		break;
 	}
 }
 
-	//フェード更新の呼び出し
-	fade_->Update();
 bool TitleScene::TryGetMouseFloorPosition(const Vector2& mousePosition, Vector3& position) const {
 	RECT clientRect{};
 	if (!GetClientRect(WinApp::GetInstance()->GetHwnd(), &clientRect)) {
@@ -301,8 +279,6 @@ void TitleScene::ApplySnowDrag() {
 	hasPreviousMousePosition_ = true;
 }
 
-	delete fade_;
-	delete snowParticle_;
 void TitleScene::SpawnMaxSnow() {
 	Vector3 position{};
 	if (!TryGetMouseFloorPosition(mousePoint, position)) {
@@ -341,9 +317,6 @@ void TitleScene::SpawnMaxSnow() {
 	draggedSnow_ = snows_.back().get();
 }
 
-void TitleScene::Draw()
-{
-	Sprite::PreDraw();
 void TitleScene::UpdateSnowPhysics(float deltaTime) {
 	for (auto it = snows_.begin(); it != snows_.end();) {
 		Snow& snow = **it;
@@ -365,8 +338,6 @@ void TitleScene::UpdateSnowPhysics(float deltaTime) {
 
 	
 	
-	//吹雪を描画
-	snowParticle_->Draw();
 	// 重なりを解消し、既存の質量・反発係数に従って速度を伝える。
 	// 壁際や複数個の重なりも、Snow側の設定回数だけ繰り返して解く。
 	for (int iteration = 0; iteration < snowSettings_.collisionIterations; ++iteration) {
@@ -390,7 +361,6 @@ void TitleScene::UpdateSnowPhysics(float deltaTime) {
 	}
 }
 
-	Sprite::PostDraw();
 void TitleScene::CheckBossSnowCollisions() {
 	for (auto it = snows_.begin(); it != snows_.end();) {
 		Snow& snow = **it;
@@ -413,8 +383,6 @@ void TitleScene::CheckBossSnowCollisions() {
 			continue;
 		}
 
-	//フェード描画の呼び出し
-	fade_->Draw();
 		bool bodyHit = IsCollisionBallToBall(position, radius,
 		                                     boss_->GetWorldTransform().translation_, boss_->GetHeadBodyRadius()) != 0;
 		for (std::size_t index = 0; index < boss_->GetTailCount() && !bodyHit; ++index) {
@@ -511,6 +479,8 @@ void TitleScene::ShowBossSelfHit(const std::vector<Vector3>& cutPositions) {
 
 TitleScene::~TitleScene() {
 	titleScene = false;
+	delete fade_;
+	delete snowParticle_;
 	delete effects_;
 	delete boss_;
 }
@@ -538,6 +508,7 @@ void TitleScene::Draw() {
 	effects_->Draw(camera_);
 	Model::PostDraw();
 	Sprite::PreDraw();
+	snowParticle_->Draw();
 	navigationPanel_.Draw();
 	if (XboxController::GetInstance().IsConnected()) {
 		xboxStartGuide_->Draw();
@@ -547,6 +518,7 @@ void TitleScene::Draw() {
 		skipGuide_->Draw();
 	}
 	Sprite::PostDraw();
+	fade_->Draw();
 }
 
 void TitleScene::UpdateTitleLighting(float deltaTime) {

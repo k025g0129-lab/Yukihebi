@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <array>
 #include <chrono>
@@ -10,6 +10,7 @@
 #include "Snow.h"
 #include "SceneBgm.h"
 #include "UiPanel.h"
+#include "Fade.h"
 class Boss;
 class Effects;
 
@@ -34,6 +35,10 @@ public:
 	void UpdatePractice(float deltaTime, bool checkStep);
 
 private:
+	enum class Phase { kFadeIn, kMain, kFadeOut };
+	Phase phase_ = Phase::kFadeIn;
+	Fade* fade_ = nullptr;
+	FadeParticle* snowParticle_ = nullptr;
 	SceneBgm bgm_;
 	static constexpr float kBossUpdateStep = 1.0f / 60.0f;
 	static constexpr float kPhysicsStep = 1.0f / 120.0f;

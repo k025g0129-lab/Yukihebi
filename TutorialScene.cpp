@@ -1,4 +1,4 @@
-#include "TutorialScene.h"
+﻿#include "TutorialScene.h"
 
 
 #include <algorithm>
@@ -10,12 +10,6 @@
 #include "Effects.h"
 #include "Player.h"
 #include "XboxController.h"
-void TutorialScene::Initialize() 
-{
-	
-	whiteFade_ = new WhiteFade();
-	whiteFade_->Initilaize();
-	whiteFade_->Start(WhiteFade::Status::FadeIn, 3.0f);
 
 using namespace KamataEngine;
 
@@ -35,9 +29,14 @@ namespace {
 }
 
 TutorialScene::TutorialScene() = default;
-TutorialScene::~TutorialScene() = default;
+TutorialScene::~TutorialScene() {
+	delete whiteFade_;
+}
 
 void TutorialScene::Initialize() {
+	whiteFade_ = new WhiteFade();
+	whiteFade_->Initilaize();
+	whiteFade_->Start(WhiteFade::Status::FadeIn, 3.0f);
 	mapChipField_.LoadMapChipCSV("Resources/floor.csv");
 	floorModel_.reset(Model::CreateFromOBJ("cube"));
 	playerModel_.reset(Model::CreateFromOBJ("Player"));
@@ -156,7 +155,6 @@ void TutorialScene::InitializeGuide() {
 	bossHpNumber_.reset(Sprite::Create(numberTexture, {224.0f, 16.0f}));
 	bossHpNumber_->SetSize({32.0f, 32.0f});
 }
-	delete whiteFade_;
 
 void TutorialScene::ResetPractice() {
 	tutorial_ = false;
@@ -305,13 +303,6 @@ void TutorialScene::ShowBossSelfHit(const std::vector<Vector3>& cutPositions) {
 				0.08f, 0.65f, 3.0f, 2.0f
 			});
 		}
-	whiteFade_->Update();
-
-
-	if (Input::GetInstance()->TriggerKey(DIK_RETURN)) {
-	
-		tutorial_ = true;
-	
 	}
 }
 
@@ -331,6 +322,11 @@ void TutorialScene::UpdateMarker() {
 }
 
 void TutorialScene::Update() {
+	whiteFade_->Update();
+	if (Input::GetInstance()->TriggerKey(DIK_RETURN)) {
+		tutorial_ = true;
+		return;
+	}
 	const auto now = std::chrono::steady_clock::now();
 	const float deltaTime = std::clamp(std::chrono::duration<float>(now - previousTime_).count(), 0.0f, 0.05f);
 	previousTime_ = now;
@@ -641,7 +637,7 @@ void TutorialScene::Draw() {
 	if (successRemainingSeconds_ > 0.0f) {
 		successLabel_->Draw();
 	}
-    whiteFade_->Draw();
 	Sprite::PostDraw();
+	whiteFade_->Draw();
 	
 }
