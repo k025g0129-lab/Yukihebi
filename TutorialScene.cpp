@@ -1,4 +1,4 @@
-﻿#include "TutorialScene.h"
+#include "TutorialScene.h"
 
 
 #include <algorithm>
@@ -48,6 +48,7 @@ void TutorialScene::Initialize() {
 	GenerateFloor();
 	InitializeGuide();
 	ResetPractice();
+	bgm_.Play("Resources/sound/tutorial.wav", 0.5f, true);
 }
 
 void TutorialScene::InitializeLighting() {
