@@ -30,6 +30,7 @@ enum class Behavior {
 	kRush,
 	kSweeping,
 	kTailSlap,
+	kTrainRush,
 	k,
 	kUnknown,
 };
@@ -48,6 +49,13 @@ enum SweepingAttack {
 enum TailSlap {
 	RaiseTail,
 	LowerTail,
+};
+
+enum TrainRushAttack {
+	Charge,
+	Outside,
+	UnControlRush,
+	ReturnCenter,
 };
 
 
@@ -89,6 +97,7 @@ public:
 	//突進
 	void RushInitialize();
 	void RushUpdate();
+	void RushFaceTowardPlayer();
 
 	//薙ぎ払い
 	void SweepingInitialize();
@@ -103,6 +112,14 @@ public:
 	void RaiseTailUpdate(); 
 	void LowerTailUpdate(); 
 	bool IsCanTailSlap();
+
+	//電車突撃
+	void TrainRushInitialize();
+	void TrainRushUpdate(); 
+
+	//ダメージ
+	void DamageInitialize();
+	void DamageUpdate();
 
 	//つらら
 	void SpawnIcicles();
@@ -121,6 +138,10 @@ public:
 	int GetMaxHp() const { return kMaxHp; }
 	bool InsertTail(std::size_t index);
 	void TailsTrackingUpdate();
+	void StraightTailsUpdate();
+	void AlignTailsBehindHead();
+	bool IsTrainRushOutside() const;
+
 
 	bool ApplyDamage(int damage) {
 		if (damage <= 0 || IsDead()) {
@@ -158,6 +179,7 @@ private:
 	void CheckSelfCollision();
 	// フラッシュと膨らみを色と行列へ反映する。
 	void ApplyVisual();
+	void SetTrainRushStart(float z, bool fromLeft);
 
 	//バーサーカーモード
 	float GetWalkSpeed();
@@ -207,13 +229,16 @@ private:
 
 	// 追跡・突進の値
 	static constexpr float kMaxWalkSpeed = 0.03f;
-	static constexpr float kMaxTurnAngle = 0.05f;
+	static constexpr float kMaxWalkTurnAngle = 0.05f;
 	static constexpr float kMeanderingAngle = float(kPi) / 3.0f;
 	static constexpr float kMeanderingTime = 5.00f;
-	static constexpr float kMaxFaceTowardChargeTime = 5.0f;
+	static constexpr float kMaxFaceTowardChargeTime = 2.0f;
 	static constexpr float kMaxRushChargeTime = 1.0f;
 	static constexpr float kMaxTrackingWalkTime = 10.0f;
 	static constexpr float kMaxRushTime = 3.0f;
+	float rushStartAngle = 0.0f;
+	static constexpr float kMaxRushAimAngle = float(kPi) / 2.0f;
+
 
 	RushAttack rushAttack;
 	float trackingWalkT = 0.0f;
@@ -238,7 +263,23 @@ private:
 	static inline const float kTailSlapDelay = kMaxTailSlapAttackTime * 0.7f;	
 	static constexpr float kTailSlapMustTail = 8.0f;
 
+	//暴走突撃
+	TrainRushAttack trainRush = TrainRushAttack::Charge;
+	float trainRushT = 0.0f;
+	static inline const float kMaxTrainRushChargeTime = 2.0f;
+	static inline const float kTrainRushSpeed = 0.2f;
+	static inline const float kTrainRushOutSideX = 25.0f;
+	static inline const float kTrainRushOutSideZ = 20.0f;
+	int trainRushIndex = 0;
 
+
+
+
+	//ダメージ
+	static inline const float kMaxDamageTime = 1.0f;
+	float damageT = 0.0f;
+	static constexpr float kMaxDamageTurnAngle = 0.2f;
+	bool isDamaged = false;
 
 	//つらら
 	std::vector<std::unique_ptr<IIcicles>> icicles_;
