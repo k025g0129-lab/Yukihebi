@@ -299,28 +299,27 @@ Behavior Boss::BehaviorLottery() {
 	candidates.clear();	
 
 	////追従
-	//PreBehaviorGatya(Behavior::kTrackingWalk);
+	PreBehaviorGatya(Behavior::kTrackingWalk);
 
 	////突撃
 	PreBehaviorGatya(Behavior::kRush);
 
 
 	////薙ぎ払い
-	//if (IsCanSweeping()) {
-	//	PreBehaviorGatya(Behavior::kSweeping);
+	if (IsCanSweeping()) {
+		PreBehaviorGatya(Behavior::kSweeping);
 
-	//}
+	}
 
-	////尻尾叩きつけ、つらら落とし
-	//if (IsCanTailSlap()) {
-	//	PreBehaviorGatya(Behavior::kTailSlap);
+	//尻尾叩きつけ、つらら落とし
+	if (IsCanTailSlap()) {
+		PreBehaviorGatya(Behavior::kTailSlap);
 
-	//}
+	}
 
-	//if (IsBerserk()) {
-		//PreBehaviorGatya(Behavior::kTrainRush);
-	//	candidates.push_back(Behavior::kTrainRush);
-	//}
+	if (IsBerserk()) {
+		candidates.push_back(Behavior::kTrainRush);
+	}
 
 
 
