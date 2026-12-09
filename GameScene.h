@@ -61,6 +61,9 @@ public:
 		float bossDefeatSeconds = 2.0f;
 		float playerDefeatSeconds = 1.5f;
 		float defeatChainInterval = 0.05f; // 尻尾が順に爆ぜる間隔
+		// 連続突進は各突進の開始時だけ短く揺らす。0で無効。
+		float trainRushShakeAmplitude = 0.16f;
+		float trainRushShakeDurationFrames = 8.0f;
 	};
 
 	GameScene();

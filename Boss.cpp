@@ -1,4 +1,4 @@
-#include "Boss.h"
+﻿#include "Boss.h"
 #include "Player.h"
 
 Boss::Boss() = default;
@@ -906,6 +906,8 @@ void Boss::TrainRushInitialize() {
 	trainRushT = 0.0f;
 	trainRushIndex = 0;
 	rushStartAngle = worldTransform_.rotation_.y;
+	// 連続突進も通常の突進と同じ構え音・予告光を使う。
+	soundEvents_.push_back(SoundEvent::kRushCharge);
 }
 
 void Boss::TrainRushUpdate() { 
@@ -919,7 +921,7 @@ void Boss::TrainRushUpdate() {
 		if (trainRushT >= kMaxTrainRushChargeTime) {
 			trainRush = TrainRushAttack::Outside;
 			trainRushT = 0.0f;
-			soundEvents_.push_back(SoundEvent::kRushStart);
+			soundEvents_.push_back(SoundEvent::kTrainRushStart);
 		}
 
 		break;
@@ -934,8 +936,10 @@ void Boss::TrainRushUpdate() {
 		if (IsTrainRushOutside()) {
 			trainRush = TrainRushAttack::UnControlRush;
 			trainRushT = 0.0f;
-			SetTrainRushStart(10.0f + ( - 15.0f *trainRushIndex), true);
+			// 前の突進を止めてから、横切り開始の音・光・振動を通知する。
 			soundEvents_.push_back(SoundEvent::kAttackEnd);
+			SetTrainRushStart(10.0f + ( - 15.0f *trainRushIndex), true);
+			soundEvents_.push_back(SoundEvent::kTrainRushStart);
 			
 		}
 
@@ -962,6 +966,8 @@ void Boss::TrainRushUpdate() {
 		if (IsTrainRushOutside()) {
 			trainRushIndex++;
 			trainRushT = 0.0f;
+			// 最後の横切りでも、帰還中に突進音・予告光を残さない。
+			soundEvents_.push_back(SoundEvent::kAttackEnd);
 
 			if (trainRushIndex >= 3) {
 				trainRush = TrainRushAttack::ReturnCenter;
@@ -977,6 +983,7 @@ void Boss::TrainRushUpdate() {
 				}
 
 				SetTrainRushStart(20.0f + (-20.0f * trainRushIndex), isRight);
+				soundEvents_.push_back(SoundEvent::kTrainRushStart);
 			}
 		}
 
@@ -1004,6 +1011,8 @@ void Boss::TrainRushUpdate() {
 
 void Boss::DamageInitialize() { 
 	damageT = 0.0f; 
+	// 被ダメージで攻撃が中断されたときも、Scene側の音と光を終了する。
+	soundEvents_.push_back(SoundEvent::kAttackEnd);
 }
 
 void Boss::DamageUpdate() { 

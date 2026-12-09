@@ -1,4 +1,4 @@
-#include "GameScene.h"
+﻿#include "GameScene.h"
 
 #include <algorithm>
 #include <cmath>
@@ -433,6 +433,12 @@ void GameScene::ProcessBossSoundEvents() {
 			StopBossAttackSounds();
 			PlaySceneSound(SoundId::kBossRushCharge);
 			break;
+		case Boss::SoundEvent::kTrainRushStart:
+			cameraController_->RequestShake(bossFeedbackSettings_.trainRushShakeAmplitude,
+			                                bossFeedbackSettings_.trainRushShakeDurationFrames);
+			XboxController::GetInstance().Vibrate(XboxController::Feedback::BossTrainRush);
+			// 音と頭の光は通常突進を再利用し、横切るたびに光の半径を戻す。
+			[[fallthrough]];
 		case Boss::SoundEvent::kRushStart:
 			bossChargeLight_ = BossChargeLight::kRush;
 			bossRushLightSeconds_ = 0.0f;
@@ -677,6 +683,8 @@ void GameScene::SetPlayerContactDamage(int headDamage, int tailDamage) {
 
 void GameScene::SetBossFeedbackSettings(const BossFeedbackSettings& settings) {
 	bossFeedbackSettings_ = settings;
+	bossFeedbackSettings_.trainRushShakeAmplitude = (std::max)(0.0f, settings.trainRushShakeAmplitude);
+	bossFeedbackSettings_.trainRushShakeDurationFrames = (std::max)(0.0f, settings.trainRushShakeDurationFrames);
 	bossFeedbackSettings_.playerHitStopSeconds = (std::max)(0.0f, settings.playerHitStopSeconds);
 	bossFeedbackSettings_.snowBreakHitStopSeconds = (std::max)(0.0f, settings.snowBreakHitStopSeconds);
 	bossFeedbackSettings_.eatHitStopSeconds = (std::max)(0.0f, settings.eatHitStopSeconds);

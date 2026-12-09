@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <KamataEngine.h>
 #include <algorithm>
 #include <algorithm>
@@ -67,7 +67,7 @@ public:
 	enum class SoundEvent {
 		kRushCharge, kRushStart, kSweepCharge, kSweepStart,
 		kTailSlapCharge, kTailSlapSwing, kTailSlapImpact,
-		kIcicleSpawn, kIcicleImpact, kAttackEnd
+		kIcicleSpawn, kIcicleImpact, kAttackEnd, kTrainRushStart
 	};
 
 	// 出現時の姿勢・胴体の配置。未指定なら本編と同じ初期状態になる。
