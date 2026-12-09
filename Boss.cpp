@@ -1,4 +1,4 @@
-﻿#include "Boss.h"
+#include "Boss.h"
 #include "Player.h"
 
 Boss::Boss() = default;
