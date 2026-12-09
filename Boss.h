@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <KamataEngine.h>
 #include <algorithm>
 #include <algorithm>
@@ -193,6 +193,8 @@ private:
 
 	//バーサーカーモード
 	float GetWalkSpeed();
+	float GetRushSpeed();
+
 	int IsBerserk();
 	float GetChargTime(float baseTime);
 
@@ -231,7 +233,7 @@ private:
 	// シェーダーは色を乗算するので、1より大きい値で白く飛ばす。
 	static constexpr Vector4 kFlashColor = {3.0f, 3.0f, 3.0f, 1.0f};
 
-	static constexpr int kMaxHp = 5;
+	static constexpr int kMaxHp =8;
 	static constexpr float kMinSelfImpactSpeed = 1.0f;
 	static constexpr float kDamagePerImpactSpeed = 0.5f;
 	static constexpr float kSelfHitCooldownSeconds = 0.6f;
@@ -240,9 +242,10 @@ private:
 
 	// 追跡・突進の値
 	static constexpr float kMaxWalkSpeed = 0.03f;
+	static constexpr float kMaxRushSpeed = 0.1f;
 	static constexpr float kMaxWalkTurnAngle = 0.05f;
 	static constexpr float kMeanderingAngle = float(kPi) / 3.0f;
-	static constexpr float kMeanderingTime = 5.00f;
+	static constexpr float kMeanderingTime = 2.50f;
 	static constexpr float kMaxFaceTowardChargeTime = 2.0f;
 	static constexpr float kMaxRushChargeTime = 1.0f;
 	static constexpr float kMaxTrackingWalkTime = 10.0f;
@@ -282,7 +285,9 @@ private:
 	static inline const float kTrainRushOutSideX = 25.0f;
 	static inline const float kTrainRushOutSideZ = 20.0f;
 	int trainRushIndex = 0;
-
+	float trainRushBaseZ = 0.0f;
+	static constexpr float kTrainRushAmplitude = 4.0f;
+	static constexpr float kTrainRushMeanderingTime = 1.5f;
 
 
 

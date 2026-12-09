@@ -548,8 +548,8 @@ void Boss::RushUpdate() {
 		break;
 	case Rush:
 		// その方向に移動
-		worldTransform_.translation_.x += std::sinf(worldTransform_.rotation_.y) * kMaxWalkSpeed;
-		worldTransform_.translation_.z += std::cosf(worldTransform_.rotation_.y) * kMaxWalkSpeed;
+		worldTransform_.translation_.x += std::sinf(worldTransform_.rotation_.y) * GetRushSpeed();
+		worldTransform_.translation_.z += std::cosf(worldTransform_.rotation_.y) * GetRushSpeed();
 
 		TailsTrackingUpdate();
 
@@ -587,8 +587,7 @@ void Boss::SweepingUpdate() {
 		FaceTowardPlayer();
 		TailsFanUpdate();
 
-		attackWarning.Update(worldTransform_.translation_, static_cast<float>(bossTails_.size()) * tailInterval,
-		                     sweepingT);
+		attackWarning.Update(worldTransform_.translation_, static_cast<float>(bossTails_.size()) * tailInterval,sweepingT);
 
 		if (sweepingT > GetChargTime(kMaxSweepingChargeTime)) {
 			sweepingStartAngle = worldTransform_.rotation_.y;
@@ -916,10 +915,11 @@ void Boss::TrainRushUpdate() {
 	case Charge:
 
 		RushFaceTowardPlayer();
-
+		ApplyVisual();
 		if (trainRushT >= kMaxTrainRushChargeTime) {
 			trainRush = TrainRushAttack::Outside;
 			trainRushT = 0.0f;
+			soundEvents_.push_back(SoundEvent::kRushStart);
 		}
 
 		break;
@@ -935,18 +935,27 @@ void Boss::TrainRushUpdate() {
 			trainRush = TrainRushAttack::UnControlRush;
 			trainRushT = 0.0f;
 			SetTrainRushStart(10.0f + ( - 15.0f *trainRushIndex), true);
+			soundEvents_.push_back(SoundEvent::kAttackEnd);
 			
 		}
 
 		break;
-	case UnControlRush:
+	case UnControlRush: {
 
-		// その方向に移動	
+		// その方向に蛇行移動
+		Vector3 oldPos = worldTransform_.translation_;
 
-		worldTransform_.translation_.x += std::sinf(worldTransform_.rotation_.y) * kTrainRushSpeed;
+		if (trainRushIndex % 2 == 0) {
+			worldTransform_.translation_.x += kTrainRushSpeed;
 
+		} else {
+			worldTransform_.translation_.x -= kTrainRushSpeed;
+		}
 
-		worldTransform_.translation_.z += std::cosf(worldTransform_.rotation_.y) * kTrainRushSpeed;
+		worldTransform_.translation_.z = trainRushBaseZ + std::sin(trainRushT * 2.0f * float(kPi) / kTrainRushMeanderingTime) *kTrainRushAmplitude;
+		float dx = worldTransform_.translation_.x - oldPos.x;
+		float dz = worldTransform_.translation_.z - oldPos.z;
+		worldTransform_.rotation_.y = std::atan2(dx, dz);
 
 		TailsTrackingUpdate();
 
@@ -966,22 +975,14 @@ void Boss::TrainRushUpdate() {
 				} else {
 					isRight = false;
 				}
-			
 
 				SetTrainRushStart(20.0f + (-20.0f * trainRushIndex), isRight);
-
-
-
 			}
 		}
 
-		//if (trainRushT >= kMaxTrainRushChargeTime) {
-		//	trainRush = TrainRushAttack::Charge;
-		//	trainRushT = 0.0f;
-		//	behaviorRequest_ = BehaviorLottery();
-		//}
 
 		break;
+	}
 
 	case ReturnCenter:
 
@@ -1367,7 +1368,7 @@ void Boss::SetTrainRushStart(float z, bool fromLeft) {
 	}
 
 	worldTransform_.translation_.z = z;
-
+	trainRushBaseZ = z; 
 	AlignTailsBehindHead();
 }
 
@@ -1377,6 +1378,17 @@ float Boss::GetWalkSpeed() {
 
 	if (IsBerserk()) {
 		re *= 1.5f;
+	}
+
+	return re;
+}
+
+float Boss::GetRushSpeed() {
+	float re;
+	re = kMaxRushSpeed;
+
+	if (IsBerserk()) {
+		re *= 1.3f;
 	}
 
 	return re;
