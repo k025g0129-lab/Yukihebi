@@ -5,6 +5,8 @@
 #include <memory>
 #include <vector>
 #include "KamataEngine.h"
+#include "WhiteFade.h"
+#include <numbers>
 #include "MapChipField.h"
 #include "SceneBgm.h"
 #include "Snow.h"
@@ -63,6 +65,9 @@ private:
 	static constexpr float kGuideHeight = 200.0f;
 	static constexpr float kProgressWidth = kGuideWidth - 64.0f;
 
+
+
+private:
 	// ライトとモデルは、それらを参照する Player より長く保持する。
 	std::unique_ptr<LightGroup> lightGroup_;
 	std::unique_ptr<Model> floorModel_;
@@ -112,4 +117,7 @@ private:
 	bool bossSelfHit_ = false;
 	std::chrono::steady_clock::time_point previousTime_;
 	bool tutorial_ = false;
+
+	WhiteFade* whiteFade_ = nullptr; 
+
 };

@@ -10,6 +10,12 @@
 #include "Effects.h"
 #include "Player.h"
 #include "XboxController.h"
+void TutorialScene::Initialize() 
+{
+	
+	whiteFade_ = new WhiteFade();
+	whiteFade_->Initilaize();
+	whiteFade_->Start(WhiteFade::Status::FadeIn, 3.0f);
 
 using namespace KamataEngine;
 
@@ -150,6 +156,7 @@ void TutorialScene::InitializeGuide() {
 	bossHpNumber_.reset(Sprite::Create(numberTexture, {224.0f, 16.0f}));
 	bossHpNumber_->SetSize({32.0f, 32.0f});
 }
+	delete whiteFade_;
 
 void TutorialScene::ResetPractice() {
 	tutorial_ = false;
@@ -298,6 +305,13 @@ void TutorialScene::ShowBossSelfHit(const std::vector<Vector3>& cutPositions) {
 				0.08f, 0.65f, 3.0f, 2.0f
 			});
 		}
+	whiteFade_->Update();
+
+
+	if (Input::GetInstance()->TriggerKey(DIK_RETURN)) {
+	
+		tutorial_ = true;
+	
 	}
 }
 
@@ -480,6 +494,7 @@ void TutorialScene::AdvanceStep() {
 	}
 }
 
+
 float TutorialScene::GetStepProgress() const {
 	if (successRemainingSeconds_ > 0.0f || step_ == Step::kComplete) {
 		return 1.0f;
@@ -626,5 +641,7 @@ void TutorialScene::Draw() {
 	if (successRemainingSeconds_ > 0.0f) {
 		successLabel_->Draw();
 	}
+    whiteFade_->Draw();
 	Sprite::PostDraw();
+	
 }

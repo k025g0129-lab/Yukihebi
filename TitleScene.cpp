@@ -12,6 +12,11 @@
 
 using namespace KamataEngine;
 
+void TitleScene::Initialize() 
+{
+	//粉雪の初期化
+	snowParticle_ = new FadeParticle();
+	snowParticle_->Initialize();
 void TitleScene::Initialize() {
 	mapChipField_.LoadMapChipCSV("Resources/floor.csv");
 	floorModel_.reset(Model::CreateFromOBJ("cube"));
@@ -19,6 +24,11 @@ void TitleScene::Initialize() {
 	snows_.clear();
 	draggedSnow_ = nullptr;
 
+	//フェードイン
+	fade_ = new Fade();
+	fade_->Initialize();
+	//タイトル開始時のフェードイン
+	fade_->Start(Fade::Status::FadeIn, 1.0f, Fade::Type::Black);
 	bossModel_.reset(Model::CreateFromOBJ("Boss"));
 	bossTailModel_.reset(Model::CreateFromOBJ("BossTail"));
 	iciclesModel_.reset(Model::CreateFromOBJ("BossTail"));
@@ -27,6 +37,8 @@ void TitleScene::Initialize() {
 	settings.yaw = std::numbers::pi_v<float> * 0.5f;
 	settings.tailCount = 20;
 
+	//フェーズをフェードインに設定
+	phase_ = Phase::kFadeIn;
 	// 長い胴体を折り返して配置し、回り込む意味を見て理解できるようにする。
 	// これは出現配置だけの設定。衝突判定やダメージ量は本編と同じものを使う。
 	settings.bodyPath = {
@@ -88,6 +100,10 @@ void TitleScene::Initialize() {
 	bgm_.Play("Resources/sound/TITLE.wav", 0.5f, true);
 }
 
+void TitleScene::Update() 
+{
+	//常に背景の粉雪を更新する
+	snowParticle_->Update();
 void TitleScene::InitializeLighting() {
 	lightGroup_.reset(LightGroup::Create());
 	lightGroup_->SetAmbientColor(titleAmbientColor_);
@@ -99,6 +115,39 @@ void TitleScene::InitializeLighting() {
 	for (int index = 0; index < LightGroup::kPointLightNum; ++index) {
 		lightGroup_->SetPointLightActive(index, false);
 	}
+
+	switch (phase_) { 
+	case Phase::kFadeIn:
+		//フェードインが終わったらメイン状態へ移行
+		if (fade_->IsFinished()) {
+		
+			phase_ = Phase::kMain;
+		
+		}
+
+		break;
+
+	case Phase::kMain:
+		//スペースキーが押されたらフェードアウト開始
+		if (Input::GetInstance()->PushKey(DIK_SPACE)) {
+		
+			phase_ = Phase::kFadeOut;
+
+			//粉雪を吹雪に変化
+			snowParticle_->Reset();
+			fade_->Start(Fade::Status::FadeOut, 1.2f, Fade::Type::Blizzard);
+		
+		}
+		break;
+
+	case Phase::kFadeOut:
+		//フェードアウトが終わったらシーン終了フラグを立てる
+		if (fade_->IsFinished()) {
+		
+			finished_ = true;
+		
+		}
+		break;
 
 	for (int index = 0; index < LightGroup::kSpotLightNum; ++index) {
 		lightGroup_->SetSpotLightActive(index, false);
@@ -176,6 +225,8 @@ void TitleScene::Update() {
 	}
 }
 
+	//フェード更新の呼び出し
+	fade_->Update();
 bool TitleScene::TryGetMouseFloorPosition(const Vector2& mousePosition, Vector3& position) const {
 	RECT clientRect{};
 	if (!GetClientRect(WinApp::GetInstance()->GetHwnd(), &clientRect)) {
@@ -250,6 +301,8 @@ void TitleScene::ApplySnowDrag() {
 	hasPreviousMousePosition_ = true;
 }
 
+	delete fade_;
+	delete snowParticle_;
 void TitleScene::SpawnMaxSnow() {
 	Vector3 position{};
 	if (!TryGetMouseFloorPosition(mousePoint, position)) {
@@ -288,6 +341,9 @@ void TitleScene::SpawnMaxSnow() {
 	draggedSnow_ = snows_.back().get();
 }
 
+void TitleScene::Draw()
+{
+	Sprite::PreDraw();
 void TitleScene::UpdateSnowPhysics(float deltaTime) {
 	for (auto it = snows_.begin(); it != snows_.end();) {
 		Snow& snow = **it;
@@ -307,6 +363,10 @@ void TitleScene::UpdateSnowPhysics(float deltaTime) {
 		}
 	}
 
+	
+	
+	//吹雪を描画
+	snowParticle_->Draw();
 	// 重なりを解消し、既存の質量・反発係数に従って速度を伝える。
 	// 壁際や複数個の重なりも、Snow側の設定回数だけ繰り返して解く。
 	for (int iteration = 0; iteration < snowSettings_.collisionIterations; ++iteration) {
@@ -330,6 +390,7 @@ void TitleScene::UpdateSnowPhysics(float deltaTime) {
 	}
 }
 
+	Sprite::PostDraw();
 void TitleScene::CheckBossSnowCollisions() {
 	for (auto it = snows_.begin(); it != snows_.end();) {
 		Snow& snow = **it;
@@ -352,6 +413,8 @@ void TitleScene::CheckBossSnowCollisions() {
 			continue;
 		}
 
+	//フェード描画の呼び出し
+	fade_->Draw();
 		bool bodyHit = IsCollisionBallToBall(position, radius,
 		                                     boss_->GetWorldTransform().translation_, boss_->GetHeadBodyRadius()) != 0;
 		for (std::size_t index = 0; index < boss_->GetTailCount() && !bodyHit; ++index) {
